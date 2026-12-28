@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 const POP={"AL":5024279,"AK":733391,"AZ":7151502,"AR":3011524,"CA":39538223,"CO":5773714,"CT":3605944,"DE":989948,"DC":689545,"FL":21538187,"GA":10711908,"HI":1455271,"ID":1839106,"IL":12812508,"IN":6785528,"IA":3190369,"KS":2937880,"KY":4505836,"LA":4657757,"ME":1362359,"MD":6177224,"MA":7029917,"MI":10077331,"MN":5706494,"MS":2961279,"MO":6154913,"MT":1084225,"NE":1961504,"NV":3104614,"NH":1377529,"NJ":9288994,"NM":2117522,"NY":20201249,"NC":10439388,"ND":779094,"OH":11799448,"OK":3959353,"OR":4237256,"PA":13002700,"RI":1097379,"SC":5118425,"SD":886667,"TN":6910840,"TX":29145505,"UT":3271616,"VT":643077,"VA":8631393,"WA":7705281,"WV":1793716,"WI":5893718,"WY":576851};
 const US='United States of America',LAST=2026,FIRST=1944,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const zmEl=document.querySelector('.zm'),crEl=document.querySelector('.cr'),cv=$('map'),ctx=cv.getContext('2d');
-let P,S,W,U,view='us',w=0,h=0,dpr=1,T=d3.zoomIdentity,y0=FIRST,y1=LAST,genre='',pick=null,sel=null,playing=0,limit=innerWidth<1240?12:60;
+let P,S,W,U,view='us',w=0,h=0,dpr=1,T=d3.zoomIdentity,y0=FIRST,y1=LAST,genre='',net='',mode='places',pick=null,sel=null,playing=0,limit=innerWidth<1240?12:60;
 let marks=[],rings=[],stat={},col={},R=1,maxN=30,geo={},byPlace,byState,byCtry,nyc,lax,near=new Set(['Canada','Mexico','Bahamas','Cuba']);
 const SN={},on=()=>new Uint8Array(S.length);let act;
 
@@ -13,19 +13,24 @@ const SN={},on=()=>new Uint8Array(S.length);let act;
 const dense=c=>typeof c[0][0]!=='number'?c.map(dense):c.flatMap((p,i)=>{const q=c[i+1];if(!q)return[p];const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.5);
   return n<2||n>200?[p]:d3.range(n).map(k=>[p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])});
 
+// one name for each spelling of the same network
+const NET={Dumont:'DuMont',PAX:'Pax',SyFy:'Syfy',Allblk:'ALLBLK','USA Network':'USA',Syndication:'Syndicated'};
+
 // ---------- load
 Promise.all(['places.json','shows.json','base.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,s,base])=>{
   P=p.map((a,i)=>({i,name:a[0],st:a[1],ct:a[2],ll:[a[4],a[3]],key:'c'+i}));
-  S=s.map((a,i)=>({i,id:a[0],t:a[1],s:a[2],e:a[3]||a[2],noend:!a[3],now:a[4],net:a[5],g:a[6],loc:a[7],wiki:a[8]===1?a[1]:a[8],im:a[9]}));
+  S=s.map((a,i)=>({i,id:a[0],t:a[1],s:a[2],e:a[3]||a[2],noend:!a[3],now:a[4],nets:[...new Set(a[5].split(',').map(n=>n.trim()).filter(Boolean).map(n=>NET[n]||n))],g:a[6],loc:a[7],wiki:a[8]===1?a[1]:a[8],im:a[9]}));
   W=topojson.feature(base,base.objects.c).features;U=topojson.feature(base,base.objects.s).features;U.mesh=topojson.mesh(base,base.objects.s,(a,b)=>a!==b);
   [...W,...U].forEach(f=>f.geometry.coordinates=dense(f.geometry.coordinates));U.mesh.coordinates=dense(U.mesh.coordinates);
   U.forEach(f=>SN[f.properties.c]=f.properties.n);
+  S.forEach(x=>x.net=x.nets.join(', '));
   byPlace=P.map(()=>new Set);byState={};byCtry={};
   const add=(o,k,i)=>(o[k]??=new Set).add(i);
   S.forEach(x=>x.loc.forEach(l=>{if(l[0]===0)byPlace[l[1]].add(x.i);else if(l[0]===1){add(byState,l[1],x.i);add(byCtry,US,x.i)}else if(l[0]===2)add(byCtry,l[1],x.i)}));
   nyc=P.findIndex(p=>p.name==='New York'&&p.st==='NY');lax=P.findIndex(p=>p.name==='Los Angeles'&&p.st==='CA');
-  const gc=d3.rollups(S.flatMap(x=>x.g),v=>v.length,d=>d).filter(d=>d[1]>=25).sort((a,b)=>b[1]-a[1]);
-  $('genre').insertAdjacentHTML('beforeend',gc.map(g=>`<option value="${esc(g[0])}">${esc(g[0])} (${fmt(g[1])})</option>`).join(''));
+  const opt=([k,n])=>`<option value="${esc(k)}">${esc(k)} (${fmt(n)})</option>`,tally=f=>d3.sort(d3.rollups(S.flatMap(f),v=>v.length,d=>d),d=>-d[1]);
+  $('genre').insertAdjacentHTML('beforeend',tally(x=>x.g).map(opt).join(''));
+  const nt=tally(x=>x.nets);$('net').insertAdjacentHTML('beforeend',`<optgroup label="Most shows">${nt.slice(0,20).map(opt).join('')}</optgroup><optgroup label="All, A to Z">${nt.sort((a,b)=>a[0].localeCompare(b[0],'en',{sensitivity:'base'})).map(opt).join('')}</optgroup>`);
   offmap();new ResizeObserver(size).observe($('box'));new ResizeObserver(hist).observe($('hist'));
   route();
 }).catch(e=>{$('find').textContent='The map data did not load ('+e.message+'). Reload the page to try again.'});
@@ -69,16 +74,16 @@ $('zout').onclick=()=>d3.select(cv).transition().duration(CALM?0:250).call(zoom.
 $('zres').onclick=()=>d3.select(cv).transition().duration(CALM?0:350).call(zoom.transform,d3.zoomIdentity);
 
 // ---------- counting
-const inYears=(x,a,b)=>x.s?x.s<=b&&x.e>=a:a<=FIRST&&b>=LAST,inGenre=x=>!genre||x.g.includes(genre);
+const inYears=(x,a,b)=>x.s?x.s<=b&&x.e>=a:a<=FIRST&&b>=LAST,inFilter=x=>(!genre||x.g.includes(genre))&&(!net||x.nets.includes(net));
 const count=set=>{let n=0;for(const i of set)n+=act[i];return n};
 function recount(jump){
-  act=on();let tot=0;S.forEach(x=>{if(inGenre(x)&&inYears(x,y0,y1)){act[x.i]=1;tot++}});
+  act=on();let tot=0;S.forEach(x=>{if(inFilter(x)&&inYears(x,y0,y1)){act[x.i]=1;tot++}});
   const aside=$('aside').checked,len=y1-y0,hold=i=>aside&&(i===nyc||i===lax);
   marks=P.filter(p=>p.xy).map(p=>({p,key:p.key,n:count(byPlace[p.i]),x:p.xy[0],y:p.xy[1],held:hold(p.i),name:p.name}));
   // one scale for every window of this length, so that moving through time compares like with like
   maxN=25;const top=d3.sort(P.filter(p=>p.xy&&!hold(p.i)),(a,b)=>byPlace[b.i].size-byPlace[a.i].size).slice(0,4);
   const wins=len>=LAST-FIRST?[[y0,y1]]:d3.range(FIRST,LAST-len+1).map(a=>[a,a+len]);
-  top.forEach(p=>{const L=[...byPlace[p.i]].map(i=>S[i]).filter(inGenre);wins.forEach(([a,b])=>{let n=0;for(const x of L)if(inYears(x,a,b))n++;if(n>maxN)maxN=n})});
+  top.forEach(p=>{const L=[...byPlace[p.i]].map(i=>S[i]).filter(inFilter);wins.forEach(([a,b])=>{let n=0;for(const x of L)if(inYears(x,a,b))n++;if(n>maxN)maxN=n})});
   R=Math.min(w,h*1.35)*(view==='world'?.05:aside?.056:.078)/Math.sqrt(maxN);
   rings=[];
   if($('rings').checked){const src=view==='world'?byCtry:{...byState,...(byCtry.Canada?{Canada:byCtry.Canada}:{}),...(byCtry.Mexico?{Mexico:byCtry.Mexico}:{})};
@@ -169,7 +174,7 @@ function legend(){const L=$('leg');if(!w||!geo.land)return;if(view==='pp'){const
 // ---------- years
 let hx,hy;
 function hist(){const el=$('hist'),W_=el.clientWidth,H=92;if(!W_||!S)return;el.setAttribute('viewBox',`0 0 ${W_} ${H}`);
-  hx=d3.scaleLinear([FIRST,LAST+1],[10,W_-10]);const n=new Array(LAST-FIRST+1).fill(0);S.forEach(x=>{if(x.s&&inGenre(x))for(let y=Math.max(FIRST,x.s);y<=Math.min(LAST,x.e);y++)n[y-FIRST]++});
+  hx=d3.scaleLinear([FIRST,LAST+1],[10,W_-10]);const n=new Array(LAST-FIRST+1).fill(0);S.forEach(x=>{if(x.s&&inFilter(x))for(let y=Math.max(FIRST,x.s);y<=Math.min(LAST,x.e);y++)n[y-FIRST]++});
   const m=d3.max(n)||1,y=d3.scaleLinear([0,m],[H-22,14]),bw=hx(1)-hx(0),s=d3.select(el);
   s.selectAll('*').remove();s.selectAll('rect').data(n).join('rect').attr('x',(d,i)=>hx(FIRST+i)+.4).attr('width',Math.max(1,bw-.8)).attr('y',d=>y(d)).attr('height',d=>H-22-y(d)).style('fill',(d,i)=>FIRST+i>=y0&&FIRST+i<=y1?'var(--red)':'var(--line)');
   s.selectAll('text').data(d3.range(1950,2021,W_<560?20:10)).join('text').attr('x',d=>hx(d)+bw/2).attr('y',H-6).attr('text-anchor','middle').style('fill','var(--soft)').style('font-size','13px').text(d=>d);
@@ -184,19 +189,30 @@ el.addEventListener('pointermove',move);for(const t of['pointerup','pointercance
 for(const[i,f]of[['y0',v=>y0=Math.min(v,y1)],['y1',v=>y1=Math.max(v,y0)]])$(i).onchange=e=>{stop();const v=Math.round(+e.target.value);if(v>=FIRST&&v<=LAST)f(v);recount();$('y0').value=y0;$('y1').value=y1};
 function stop(){if(playing){clearInterval(playing);playing=0;$('play').textContent='Play'}}
 $('play').onclick=()=>{if(playing)return stop();if(!S)return;if(y1-y0>25||y1>=LAST){const L=y1-y0>25?4:y1-y0;y0=FIRST+4;y1=y0+L}if(pick)unpick();$('play').textContent='Pause';recount();playing=setInterval(()=>{if(y1>=LAST)return stop();y0++;y1++;recount()},CALM?1200:420)};
-$('genre').onchange=e=>{genre=e.target.value;recount()};$('rings').onchange=$('aside').onchange=()=>recount();
+const few1=()=>innerWidth<1240?12:60,fname=()=>[net,genre].filter(Boolean).join(', ');
+// v is a network (k = 'n') or a genre (k = 'g'); from is the show whose tag was tapped, which must stay in the result
+function filter(k,v,from){stop();if(k==='n')net=v;else genre=v;
+  if(from){if(!inFilter(from)){if(k==='n')genre='';else net=''}if(!inYears(from,y0,y1)){y0=FIRST;y1=LAST}mode='shows';$('q').value=''}else mode='places';
+  apply();setHash(!!from);
+  if(from){d3.select(cv).call(zoom.transform,d3.zoomIdentity);if(innerWidth<1240)document.querySelector('.bar').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'})}}
+function apply(){pick=null;limit=few1();$('net').value=net;$('genre').value=genre;if(mode==='shows')sel=null;recount();$('panel').scrollTop=0}
+$('genre').onchange=e=>filter('g',e.target.value);$('net').onchange=e=>filter('n',e.target.value);$('rings').onchange=$('aside').onchange=()=>recount();
 
 // ---------- words
-function finding(){const all=!genre&&y0===FIRST&&y1===LAST,when=y0===FIRST&&y1===LAST?'':y0===y1?` on air in ${y0}`:` on air from ${y0} to ${y1}`,what=genre?genre.toLowerCase()+' ':'';let t='';
+function finding(){const all=!genre&&!net&&y0===FIRST&&y1===LAST,when=y0===FIRST&&y1===LAST?'':y0===y1?` on air in ${y0}`:` on air from ${y0} to ${y1}`,what=[net==='Syndicated'?'syndicated':net,genre.toLowerCase()].filter(Boolean).map(s=>s+' ').join('');let t='';
   if(view==='pp'){const o=Object.entries(stat).filter(([k,s])=>!few(s)).sort((a,b)=>b[1].q-a[1].q),n=o.filter(d=>d[1].q>1).length,nm=o.filter(d=>!['NY','CA','DC'].includes(d[0])&&d[1].q>1).slice(0,4).map(d=>SN[d[0]]);
-    t=`Weighed against population, ${n===1?'one place gets':n+' places get'} more than an even share of ${what}shows${when}.`+(nm.length>1?` After Washington, D.C., New York and California, the standouts are ${nm.slice(0,-1).join(', ')} and ${nm.at(-1)}.`:'')}
+    const hi=o.filter(d=>d[1].q>1).slice(0,3).map(d=>SN[d[0]]);t=!o.length?`Too few ${what}shows${when} name a state to weigh against population.`:`Weighed against population, ${n===1?'one place gets':n+' places get'} more than an even share of ${what}shows${when}.`+(!all?(hi.length>1?` Highest: ${hi.join('; ')}.`:''):nm.length>1?` After Washington, D.C., New York and California, the standouts are ${nm.slice(0,-1).join(', ')} and ${nm.at(-1)}.`:'')}
   else if(view==='world'){let n=0,tot=0;const c={};S.forEach(x=>{if(!act[x.i])return;const s=new Set(x.loc.map(l=>l[0]===0?P[l[1]].ct:l[0]===1?US:l[0]===2?l[1]:'').filter(Boolean));if(!s.size)return;tot++;let ab=0;s.forEach(k=>{if(k!==US){ab=1;c[k]=(c[k]||0)+1}});n+=ab});const o=d3.sort(Object.entries(c),d=>-d[1]).slice(0,3).map(d=>d[0]==='United Kingdom'?'the United Kingdom':d[0]);
     t=tot?`${Math.round(100*n/tot)}% of ${what}shows${when} with a known country are set at least partly outside the United States.`+(o.length>2?` Most often in ${o[0]}, ${o[1]} and ${o[2]}.`:''):'No shows match.'}
   else{let any=0,two=0;S.forEach(x=>{if(!act[x.i])return;let a=0,b=0;for(const l of x.loc)if(l[0]===0){a=1;if(l[1]===nyc||l[1]===lax)b=1}any+=a;two+=b});
     t=any?`New York and Los Angeles hold ${Math.round(100*two/any)}% of it: ${fmt(two)} of the ${fmt(any)} ${what}shows${when} with a known city.`:'No shows match.'}
   $('find').textContent=t}
 const span=x=>x.s?x.now?`${x.s} to now`:x.noend?`${x.s}, end not known`:x.e>x.s?`${x.s} to ${x.e}`:`${x.s}`:'dates not known';
-const row=x=>`<li><button data-show="${x.i}"><span>${esc(x.t)}<br><small>${esc([span(x),x.net].filter(Boolean).join(', '))}</small></span></button></li>`;
+const HN={us:'places',pp:'per-person',world:'world'},hash=(n,g)=>'#'+HN[view]+(n?'&network='+encodeURIComponent(n):'')+(g?'&genre='+encodeURIComponent(g):'');
+const tag=(k,v)=>`<a class="${k}" data-f="${k}" data-v="${esc(v)}" href="${esc(k==='n'?hash(v,''):hash('',v))}"${(k==='n'?net:genre)===v?' aria-current="true"':''}>${esc(v)}</a>`,tags=x=>x.nets.map(v=>tag('n',v)).concat(x.g.map(v=>tag('g',v))).join('');
+const row=x=>`<li><button data-show="${x.i}"><span>${esc(x.t)}<br><small>${esc(span(x))}</small></span></button>${x.nets.length+x.g.length?`<div class="tags">${tags(x)}</div>`:''}</li>`;
+const byDate=(a,b)=>a.s-b.s||d3.ascending(a.t,b.t);
+const head=(t,c,first)=>net||genre?`<h2>${esc(fname())}</h2><p class="mut">${c} <button class="back" data-clear>Clear filter</button></p><div class="tabs seg" role="group" aria-label="List"><button data-mode="places" aria-pressed="${mode==='places'}">${first}</button><button data-mode="shows" aria-pressed="${mode==='shows'}">Shows</button></div>`:`<h2>${t}</h2><p class="mut">${c}</p>`;
 function panel(){const el=$('panel');if(!S)return;
   if(sel){let set,name,sub='',hood='';
     if(view==='pp'){const s=stat[sel.k];if(!s)return sel=null,panel();name=SN[sel.k];const L=S.filter(x=>act[x.i]&&x.loc.some(l=>(l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k)||(l[0]===1&&l[1]===sel.k)));set=L.map(x=>x.i);sub=few(s)?`${fmt(s.n)} shows, too small a state to judge with these filters`:`${fmt(s.n)} ${s.n===1?'show':'shows'}, ${s.q>=1?s.q.toFixed(2)+' times':Math.round(s.q*100)+'% of'} an even share for its population`}
@@ -204,21 +220,25 @@ function panel(){const el=$('panel');if(!S)return;
         const c=d3.rollups(set.filter(i=>act[i]).flatMap(i=>S[i].loc.filter(l=>l[0]===0&&l[1]===p.i&&l[2]).map(l=>l[2])),v=>v.length,d=>d).sort((a,b)=>b[1]-a[1]);if(c.length>2)hood=`<p class="mut" style="margin-top:8px">Named more closely: ${c.slice(0,8).map(d=>esc(d[0])+' '+d[1]).join(', ')}.</p>`}
       else{const k=sel.key.slice(1);set=[...((view==='world'?byCtry:byState)[k]||byCtry[k]||[])];name=(SN[k]||(k===US?'United States':k));sub='no city named, '}
       set=set.filter(i=>act[i]);sub=sub+`${fmt(set.length)} ${set.length===1?'show':'shows'}`}
-    const L=d3.sort(set.map(i=>S[i]),(a,b)=>a.s-b.s||d3.ascending(a.t,b.t));
+    const L=d3.sort(set.map(i=>S[i]),byDate);if(net||genre)sub+='. Only '+fname();
     el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(name)}</h2><p>${esc(sub[0].toUpperCase()+sub.slice(1))}</p>${hood}<ol>${L.slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;
     return}
+  if((net||genre)&&mode==='shows'){const L=S.filter(x=>act[x.i]).sort(byDate);
+    el.innerHTML=head('',`${fmt(L.length)} ${L.length===1?'show':'shows'}, on the map or not`,view==='pp'?'States':'Places')+`<ol>${L.slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;return}
   if(view==='pp'){const o=Object.entries(stat).filter(d=>!few(d[1])).sort((a,b)=>b[1].q-a[1].q),m=d3.max(o,d=>Math.min(d[1].q,4))||1;
-    el.innerHTML=`<h2>Shows against population</h2><p class="mut">1.0 is an even share</p><ol>${o.map(([k,s])=>`<li><button data-state="${k}"><span>${esc(SN[k])} <small>${fmt(s.n)}</small></span><span class="num">${s.q.toFixed(2)}</span><span class="pb" style="width:${100*Math.min(s.q,4)/m}%"></span></button></li>`).join('')}</ol>`;return}
-  const o=d3.sort(marks.filter(m=>m.n),m=>-m.n),m=o[0]?.n||1;el.innerHTML=`<h2>${view==='world'?'Most-used cities':'Most-used places'}</h2><p class="mut">${fmt(o.length)} places on this map</p><ol>${o.slice(0,limit).map(d=>`<li><button data-place="${d.key}"><span>${esc(d.name)} <small>${esc(d.p.ct===US?d.p.st:d.p.ct)}</small></span><span class="num">${fmt(d.n)}</span><span class="pb" style="width:${Math.max(.6,100*d.n/m)}%"></span></button></li>`).join('')}</ol>${o.length>limit?'<button class="more" id="mo">Show more</button>':''}`}
+    el.innerHTML=head('Shows against population',o.length?'1.0 is an even share':'Too few shows to compare states','States')+`<ol>${o.map(([k,s])=>`<li><button data-state="${k}"><span>${esc(SN[k])} <small>${fmt(s.n)}</small></span><span class="num">${s.q.toFixed(2)}</span><span class="pb" style="width:${100*Math.min(s.q,4)/m}%"></span></button></li>`).join('')}</ol>`;return}
+  const o=d3.sort(marks.filter(m=>m.n),m=>-m.n),m=o[0]?.n||1;el.innerHTML=head(view==='world'?'Most-used cities':'Most-used places',`${fmt(o.length)} ${o.length===1?'place':'places'} on this map`,'Places')+`<ol>${o.slice(0,limit).map(d=>`<li><button data-place="${d.key}"><span>${esc(d.name)} <small>${esc(d.p.ct===US?d.p.st:d.p.ct)}</small></span><span class="num">${fmt(d.n)}</span><span class="pb" style="width:${Math.max(.6,100*d.n/m)}%"></span></button></li>`).join('')}</ol>${o.length>limit?'<button class="more" id="mo">Show more</button>':''}`}
 function card(){const x=pick,A=x.loc.map(l=>{const n=l[0]===0?[l[2],P[l[1]].name,P[l[1]].ct===US?P[l[1]].st:P[l[1]].ct]:l[0]===1?[l[4],SN[l[1]]]:l[0]===2?[l[4]&&!l[4].includes(l[1])?l[4]:'',l[1]]:[l[4]];const s=n.filter((v,i,a)=>v&&a.indexOf(v)===i).join(', ');return[(l[5]?l[5]+(s?' (fictional), ':' (fictional)'):'')+s||'No place on record',l[3],l[0]]});
-  $('panel').innerHTML=`<button class="back" id="bk">Back</button><h2>${esc(x.t)}</h2><p>${esc([span(x),x.net,x.g.join(', ')].filter(Boolean).join('. '))}</p><div class="kv">${A.map((a,i)=>`<div><b>${esc(a[0])}</b>${a[1]?`<br><small>${esc(a[1])}</small>`:''}<br><small>${a[2]===0?(i?'Also set here':'Main setting'):a[2]===1?'State only, no city named':a[2]===2?'Country only, no city named':'Not on the map'}</small></div>`).join('')}<div><small>TV Geography Database, show ${x.id}</small><br>${x.wiki?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wiki.replace(/ /g,'_'))}">Wikipedia</a>`:''}${x.wiki&&x.im?' &nbsp; ':''}${x.im?`<a href="https://www.imdb.com/title/${esc(x.im)}/">IMDb</a>`:''}</div></div>`}
+  $('panel').innerHTML=`<button class="back" id="bk">Back</button><h2>${esc(x.t)}</h2><p>${esc(span(x))}</p>${x.nets.length?`<div class="tags big"><span>Network</span>${x.nets.map(v=>tag('n',v)).join('')}</div>`:''}${x.g.length?`<div class="tags big"><span>Genre</span>${x.g.map(v=>tag('g',v)).join('')}</div>`:''}<div class="kv">${A.map((a,i)=>`<div><b>${esc(a[0])}</b>${a[1]?`<br><small>${esc(a[1])}</small>`:''}<br><small>${a[2]===0?(i?'Also set here':'Main setting'):a[2]===1?'State only, no city named':a[2]===2?'Country only, no city named':'Not on the map'}</small></div>`).join('')}<div><small>TV Geography Database, show ${x.id}</small><br>${x.wiki?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wiki.replace(/ /g,'_'))}">Wikipedia</a>`:''}${x.wiki&&x.im?' &nbsp; ':''}${x.im?`<a href="https://www.imdb.com/title/${esc(x.im)}/">IMDb</a>`:''}</div></div>`}
 
 // ---------- choosing
-function choose(k){pick=null;sel={key:k,k:k.slice(1)};limit=innerWidth<1240?12:60;panel();draw();const p=$('panel');if(w<700||innerWidth<1240)p.scrollIntoView({block:'nearest',behavior:CALM?'auto':'smooth'});else p.scrollTop=0}
+function choose(k){pick=null;sel={key:k,k:k.slice(1)};limit=few1();panel();draw();const p=$('panel');if(w<700||innerWidth<1240)p.scrollIntoView({block:'nearest',behavior:CALM?'auto':'smooth'});else p.scrollTop=0}
 function show(i){stop();pick=S[i];$('hits').hidden=true;const far=pick.loc.some(l=>l[0]===0?!P[l[1]].xy:l[0]===2&&!geo.mid[l[1]]);const vis=pick.loc.some(l=>l[0]<3);if(vis&&view!=='world'&&far){go('world');card();return}if(view==='pp'&&vis){go('us');card();return}card();frame();draw();if(innerWidth<1240)$('box').scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'})}
 function frame(){const A=spots(pick);if(!A.length)return draw();const x=d3.extent(A,a=>a.x),y=d3.extent(A,a=>a.y),k=Math.max(1,Math.min(A.every(a=>a.ring)?2:view==='world'?6:4,.62*Math.min(w/(x[1]-x[0]||1),h/(y[1]-y[0]||1))));d3.select(cv).transition().duration(CALM?0:500).call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(k).translate(-(x[0]+x[1])/2,-(y[0]+y[1])/2))}
 function unpick(){pick=null;panel();draw()}
-$('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='bk'){if(pick)unpick();else{sel=null;limit=innerWidth<1240?12:60;panel();draw()}}else if(b.id==='mo'){limit+=200;panel()}else if(b.dataset.show)show(+b.dataset.show);else if(b.dataset.state)choose('s'+b.dataset.state);else if(b.dataset.place){const m=marks.find(m=>m.key===b.dataset.place);if(m)d3.select(cv).transition().duration(CALM?0:450).call(zoom.translateTo,m.x,m.y);choose(b.dataset.place)}};
+$('panel').onclick=e=>{const a=e.target.closest('[data-f]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();const li=a.closest('li');return filter(a.dataset.f,a.dataset.v,pick||S[+li.querySelector('[data-show]').dataset.show])}
+  const b=e.target.closest('button');if(!b)return;if(b.dataset.mode){mode=b.dataset.mode;limit=few1();return panel()}if('clear'in b.dataset){net=genre='';mode='places';apply();return setHash()}
+  if(b.id==='bk'){if(pick)unpick();else{sel=null;limit=few1();panel();draw()}}else if(b.id==='mo'){limit+=200;panel()}else if(b.dataset.show)show(+b.dataset.show);else if(b.dataset.state)choose('s'+b.dataset.state);else if(b.dataset.place){const m=marks.find(m=>m.key===b.dataset.place);if(m)d3.select(cv).transition().duration(CALM?0:450).call(zoom.translateTo,m.x,m.y);choose(b.dataset.place)}};
 function at(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
   if(view==='pp'){if(T.k<=9){const q=[geo.dc[0]*T.k+T.x,geo.dc[1]*T.k+T.y];if(Math.hypot(x-q[0],y-q[1])<20)return{key:'sDC',name:SN.DC}}const px=(x-T.x)/T.k,py=(y-T.y)/T.k;ctx.setTransform(1,0,0,1,0,0);const L=geo.land.findLast(l=>ctx.isPointInPath(l.p,px,py));return L&&POP[L.k]?{key:'s'+L.k,name:SN[L.k]}:null}
   let best=null,bs=1e9;for(const m of [...marks,...rings]){if(!m.n||m.sx===undefined)continue;const r=m.held?9:m.r,d=Math.hypot(x-m.sx,y-m.sy);const s=m.ring?Math.abs(d-r)<7?Math.abs(d-r)+4:d<Math.max(9,r)?r+12:1e9:d<=r?Math.max(d*.15,r*.35):d-r<13?(d-r)+3:1e9;if(s<bs){bs=s;best=m}}return bs<200?best:null}
@@ -232,10 +252,13 @@ $('q').onkeydown=e=>{if(e.key==='Enter'){$('hits').querySelector('[data-show]')?
 $('hits').onclick=e=>{const b=e.target.closest('[data-show]');if(b){show(+b.dataset.show);$('q').blur()}};document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('hits').hidden=true});
 
 // ---------- views
-function go(v){view=v;sel=null;limit=innerWidth<1240?12:60;for(const t of['us','pp','world'])$('t-'+t).setAttribute('aria-pressed',t===v);const n=v==='pp'?'per-person':v==='world'?'world':'places';if(location.hash.slice(1)!==n)history.replaceState(null,'','#'+n);if(w)build()}
+const VN={'per-person':'pp',world:'world'},press=()=>{for(const t of['us','pp','world'])$('t-'+t).setAttribute('aria-pressed',t===view)};
+function setHash(push){const h=hash(net,genre);try{if(location.hash!==h)history[push?'pushState':'replaceState'](null,'',h)}catch{}}
+function readHash(){const[v,...r]=location.hash.slice(1).split('&'),q=new URLSearchParams(r.join('&').replace(/\+/g,'%2B'));view=VN[v]||'us';const has=(s,x)=>[...$(s).options].some(o=>o.value===x)?x:'';net=has('net',q.get('network')||'');genre=has('genre',q.get('genre')||'');mode=net||genre?'shows':'places';press()}
+function go(v){view=v;sel=null;limit=few1();press();setHash();if(w)build()}
 for(const t of['us','pp','world'])$('t-'+t).onclick=()=>{if(t==='pp')pick=null;go(t);if(pick)card()};
-function route(){const v={'per-person':'pp',world:'world'}[location.hash.slice(1)]||'us';view=v;for(const t of['us','pp','world'])$('t-'+t).setAttribute('aria-pressed',t===v);size()}
-addEventListener('hashchange',()=>{if(S){pick=null;go({'per-person':'pp',world:'world'}[location.hash.slice(1)]||'us')}});
+function route(){readHash();$('net').value=net;$('genre').value=genre;size()}
+addEventListener('hashchange',()=>{if(S){const v=view;readHash();sel=null;apply();if(v!==view&&w)build()}});
 
 // ---------- below the map
 function offmap(){const b=[0,0,0,0],f=new Map;S.forEach(x=>{b[Math.min(...x.loc.map(l=>l[0]))]++;x.loc.forEach(l=>{if(l[0]===3&&l[5])l[5].split('; ').forEach(n=>f.has(n)?f.get(n).push(x.i):f.set(n,[x.i]))})});

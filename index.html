@@ -26,13 +26,14 @@ header{background:var(--sea);padding:20px 0 12px}h1{font-size:clamp(32px,5vw,50p
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .tabs{display:flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden}.tabs button{min-height:44px;padding:0 14px;border:0;background:none;font-weight:600}.tabs button+button{border-left:2px solid var(--ink)}.tabs [aria-pressed=true]{background:var(--ink);color:var(--sea)}
 .fld{min-height:44px;background:var(--page);border:2px solid var(--ink);border-radius:6px;padding:0 10px}
-.srch{position:relative;flex:1 1 200px;max-width:340px}.srch input{width:100%}
+.srch{position:relative;flex:1 1 180px;max-width:270px}#genre,#net{max-width:170px}.srch input{width:100%}
 #hits{position:absolute;z-index:9;inset:48px 0 auto;background:var(--page);border:2px solid var(--ink);border-radius:6px;max-height:300px;overflow:auto}#hits button{display:block;width:100%;min-height:44px;padding:6px 10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule)}#hits small{color:var(--soft);font-size:13px}
 </style>
 <header><div class="in"><h1>Where television is set</h1><p id="find">Loading the map.</p><p class="by">Map and database by <a href="https://andyshearsphd.github.io/Portfolio/">Andy Shears</a></p>
 <div class="bar"><div class="tabs" role="group" aria-label="Map"><button id="t-us" aria-pressed="true">Places</button><button id="t-pp" aria-pressed="false">Per person</button><button id="t-world" aria-pressed="false">World</button></div>
 <div class="srch"><input class="fld" id="q" type="search" placeholder="Find a show" aria-label="Find a show" autocomplete="off"><div id="hits" hidden></div></div>
-<select class="fld" id="genre" aria-label="Genre"><option value="">All genres</option></select></div></div></header>
+<select class="fld" id="genre" aria-label="Genre"><option value="">All genres</option></select>
+<select class="fld" id="net" aria-label="Network"><option value="">All networks</option></select></div></div></header>
 <style>
 #stage{background:var(--sea)}#cols{display:grid;grid-template-columns:minmax(0,1fr) 370px;max-width:1500px;margin:auto}
 #cols{position:relative}#key{display:contents}#box{position:relative;height:clamp(400px,68vh,760px)}#map{display:block;width:100%;height:100%;cursor:grab}#map:active{cursor:grabbing}
@@ -44,11 +45,15 @@ header{background:var(--sea);padding:20px 0 12px}h1{font-size:clamp(32px,5vw,50p
 #panel ol,#panel ul{list-style:none;margin:10px 0 0;padding:0}#panel li button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;min-height:44px;align-items:center;padding:7px 0;border:0;border-top:1px solid var(--rule);background:none;text-align:left}#panel li button:hover{background:var(--near)}
 #panel small,.mut{color:var(--soft);font-size:14px}.pb{grid-column:1/-1;height:6px;background:var(--red);border-radius:0 3px 3px 0}.num{font-weight:700;font-variant-numeric:tabular-nums}
 .back{min-height:44px;border:0;background:none;padding:0;font-weight:600;text-decoration:underline}.more{min-height:44px;border:2px solid var(--ink);background:none;border-radius:6px;padding:0 14px;margin-top:12px}
+.tags{display:flex;flex-wrap:wrap;gap:0 16px;padding-bottom:6px;font-size:14px}.tags a{padding-block:6px;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:4px}.tags a:hover{text-decoration-color:var(--red)}.tags .n{font-weight:650}.tags [aria-current]{text-decoration-color:var(--red)}
+.big{gap:8px;align-items:center;margin-top:10px;padding:0;font-size:16px}.big span{width:66px;color:var(--soft);font-size:14px}.big a{display:flex;align-items:center;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:6px;text-decoration:none;font-weight:600}.big a:hover{background:var(--near)}.big [aria-current]{background:var(--ink);color:var(--page)}
+.seg{margin:4px 0 14px}.seg button{flex:1}#panel .seg [aria-pressed=true]{color:var(--page)}p .back{margin-left:10px;color:var(--ink)}
 .kv{margin:12px 0 0}.kv div{border-top:1px solid var(--rule);padding:8px 0}
 .sw{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:8px}.sw label{display:flex;align-items:center;gap:9px;min-height:44px}.sw input{width:20px;height:20px;accent-color:var(--red)}
 @media(max-width:1239px){#key{display:block;order:1}#leg{position:static;flex-direction:row;align-items:center;min-height:84px;padding:2px 16px 8px}#leg>span{padding:0}}
 @media(max-width:700px){.zm{top:auto;right:auto;left:14px;bottom:4px;grid-auto-flow:column}}
-@media(max-width:520px){.srch{flex:1 1 140px}#genre{flex:1 1 130px;max-width:170px}}
+@media(min-width:1240px){.bar{max-width:calc(100% - 345px)}}
+@media(max-width:700px){.srch{flex:1 1 100%;max-width:none}#genre,#net{flex:1 1 130px;max-width:none}}
 @media(max-width:1239px){#cols{grid-template-columns:minmax(0,1fr)}#box{height:clamp(300px,84vw,540px)}#panel{max-height:none;order:3;padding-inline:max(16px,2.4vw)}}
 </style>
 <div id="stage"><div id="cols"><div id="box"><canvas id="map" role="img" aria-label="Map of where television shows are set. The same counts are in the list beside it."></canvas>
@@ -71,7 +76,7 @@ footer{background:var(--sea);margin-top:32px;padding-block:28px 40px}footer p{ma
 <section class="off"><div class="in two"><div><h2>One show in three has no exact address</h2><div class="prec" id="prec"></div></div>
 <div><h2>Fictional, with nowhere to put them yet</h2><p>Invented, mythical and off-planet settings with no real state or country on record. Tap one to see its show.</p><div id="fic"></div></div></div></section>
 <footer><div class="in two"><div><h2>How the map is drawn</h2><p>The United States is on Albers equal-area conic projections, one for the lower 48 and one each for Alaska, Hawaii and Puerto Rico, which are not at the same scale. The world is on Equal Earth.</p><p>Circle area is in proportion to the number of shows. The scale changes as you zoom or filter, and the key changes with it. The very smallest dots are drawn a little larger so they can be seen.</p><p>A show with several settings counts once in each place. A ring means the show names a state or country but no city; it sits in the middle of that state or country and marks no spot.</p></div>
-<div><h2>Read with care</h2><p>Per person compares each state's share of shows with its share of the 2020 census population. Shows run from 1944 on, so older shows are weighed against today's population. States where fewer than five shows would be expected are left hatched, and so is Puerto Rico, which the state totals leave out.</p><p>Shows with no known end year count only in the year they began. Talk, game and variety shows are placed where they were made.</p><p>Source: TV Geography Database, compiled by Andy Shears, as of December 27, 2026. Many show details were checked against Wikipedia, Wikidata and TheTVDB. Many city coordinates come from GeoNames. Base map: Natural Earth. Population: 2020 Census.</p><p><b>&copy; 2026 <a href="https://andyshearsphd.github.io/Portfolio/">Andy Shears</a></b>. Draft 6.</p></div></div></footer>
+<div><h2>Read with care</h2><p>Per person compares each state's share of shows with its share of the 2020 census population. Shows run from 1944 on, so older shows are weighed against today's population. States where fewer than five shows would be expected are left hatched, and so is Puerto Rico, which the state totals leave out.</p><p>Shows with no known end year count only in the year they began. Talk, game and variety shows are placed where they were made.</p><p>Source: TV Geography Database, compiled by Andy Shears, as of December 27, 2026. Many show details were checked against Wikipedia, Wikidata and TheTVDB. Many city coordinates come from GeoNames. Base map: Natural Earth. Population: 2020 Census.</p><p><b>&copy; 2026 <a href="https://andyshearsphd.github.io/Portfolio/">Andy Shears</a></b>. Draft 7.</p></div></div></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="map.js"></script>
