@@ -190,9 +190,10 @@ for(const[i,f]of[['y0',v=>y0=Math.min(v,y1)],['y1',v=>y1=Math.max(v,y0)]])$(i).o
 function stop(){if(playing){clearInterval(playing);playing=0;$('play').textContent='Play'}}
 $('play').onclick=()=>{if(playing)return stop();if(!S)return;if(y1-y0>25||y1>=LAST){const L=y1-y0>25?4:y1-y0;y0=FIRST+4;y1=y0+L}if(pick)unpick();$('play').textContent='Pause';recount();playing=setInterval(()=>{if(y1>=LAST)return stop();y0++;y1++;recount()},CALM?1200:420)};
 const few1=()=>innerWidth<1240?12:60,fname=()=>[net,genre].filter(Boolean).join(', ');
-// v is a network (k = 'n') or a genre (k = 'g'); from is the show whose tag was tapped, which must stay in the result
+// v is a network (k = 'n') or a genre (k = 'g'). The menus combine. A tag, which comes with the show it was tapped on,
+// stands alone: it drops the other filter, so it always lists everything with that tag, that show included.
 function filter(k,v,from){stop();if(k==='n')net=v;else genre=v;
-  if(from){if(!inFilter(from)){if(k==='n')genre='';else net=''}if(!inYears(from,y0,y1)){y0=FIRST;y1=LAST}mode='shows';$('q').value=''}else mode='places';
+  if(from){if(k==='n')genre='';else net='';if(!inYears(from,y0,y1)){y0=FIRST;y1=LAST}mode='shows';$('q').value=''}else mode='places';
   apply();setHash(!!from);
   if(from){d3.select(cv).call(zoom.transform,d3.zoomIdentity);if(innerWidth<1240)document.querySelector('.bar').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'})}}
 function apply(){pick=null;limit=few1();$('net').value=net;$('genre').value=genre;if(mode==='shows')sel=null;recount();$('panel').scrollTop=0}
@@ -224,7 +225,7 @@ function panel(){const el=$('panel');if(!S)return;
     el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(name)}</h2><p>${esc(sub[0].toUpperCase()+sub.slice(1))}</p>${hood}<ol>${L.slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;
     return}
   if((net||genre)&&mode==='shows'){const L=S.filter(x=>act[x.i]).sort(byDate);
-    el.innerHTML=head('',`${fmt(L.length)} ${L.length===1?'show':'shows'}, on the map or not`,view==='pp'?'States':'Places')+`<ol>${L.slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;return}
+    el.innerHTML=head('',`${fmt(L.length)} ${L.length===1?'show':'shows'}${y0===FIRST&&y1===LAST?'':` on air ${y0} to ${y1}`}, on the map or not`,view==='pp'?'States':'Places')+`<ol>${L.slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;return}
   if(view==='pp'){const o=Object.entries(stat).filter(d=>!few(d[1])).sort((a,b)=>b[1].q-a[1].q),m=d3.max(o,d=>Math.min(d[1].q,4))||1;
     el.innerHTML=head('Shows against population',o.length?'1.0 is an even share':'Too few shows to compare states','States')+`<ol>${o.map(([k,s])=>`<li><button data-state="${k}"><span>${esc(SN[k])} <small>${fmt(s.n)}</small></span><span class="num">${s.q.toFixed(2)}</span><span class="pb" style="width:${100*Math.min(s.q,4)/m}%"></span></button></li>`).join('')}</ol>`;return}
   const o=d3.sort(marks.filter(m=>m.n),m=>-m.n),m=o[0]?.n||1;el.innerHTML=head(view==='world'?'Most-used cities':'Most-used places',`${fmt(o.length)} ${o.length===1?'place':'places'} on this map`,'Places')+`<ol>${o.slice(0,limit).map(d=>`<li><button data-place="${d.key}"><span>${esc(d.name)} <small>${esc(d.p.ct===US?d.p.st:d.p.ct)}</small></span><span class="num">${fmt(d.n)}</span><span class="pb" style="width:${Math.max(.6,100*d.n/m)}%"></span></button></li>`).join('')}</ol>${o.length>limit?'<button class="more" id="mo">Show more</button>':''}`}
