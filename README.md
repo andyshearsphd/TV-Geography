@@ -9,12 +9,12 @@ Map and database by [Andy Shears](https://andyshearsphd.github.io/Portfolio/). Â
 ## Sources
 - Shows and settings: TV Geography Database, compiled by Andy Shears. Many details were checked against Wikipedia, Wikidata and TheTVDB.
 - Many city coordinates: [GeoNames](https://www.geonames.org/), CC BY 4.0.
-- Base maps: U.S. Census Bureau (via us-atlas) and Natural Earth (via world-atlas).
+- Base map: Natural Earth 1:10m, version 5.1.2, public domain.
 - Population: 2020 Census.
 
 ## Files
 - `index.html`, `map.js`: the page and all of its code
 - `places.json`, `shows.json`: places and shows, one record per line
-- `states.json`, `world.json`: base maps (TopoJSON)
+- `base.json`: base map (TopoJSON), countries and US states cut from the same lines
 
 Built with D3 and topojson-client. No build step.

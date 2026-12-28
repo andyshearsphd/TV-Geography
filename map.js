@@ -1,4 +1,4 @@
-// Where television is set. (c) 2026 Andy Shears. Source: TV Geography Database. Data: places.json, shows.json. Base maps: world.json, states.json
+// Where television is set. (c) 2026 Andy Shears. Source: TV Geography Database. Data: places.json, shows.json. Base map: base.json, countries and states cut from one set of lines
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),fmt=d3.format(',');
 const POP={"AL":5024279,"AK":733391,"AZ":7151502,"AR":3011524,"CA":39538223,"CO":5773714,"CT":3605944,"DE":989948,"DC":689545,"FL":21538187,"GA":10711908,"HI":1455271,"ID":1839106,"IL":12812508,"IN":6785528,"IA":3190369,"KS":2937880,"KY":4505836,"LA":4657757,"ME":1362359,"MD":6177224,"MA":7029917,"MI":10077331,"MN":5706494,"MS":2961279,"MO":6154913,"MT":1084225,"NE":1961504,"NV":3104614,"NH":1377529,"NJ":9288994,"NM":2117522,"NY":20201249,"NC":10439388,"ND":779094,"OH":11799448,"OK":3959353,"OR":4237256,"PA":13002700,"RI":1097379,"SC":5118425,"SD":886667,"TN":6910840,"TX":29145505,"UT":3271616,"VT":643077,"VA":8631393,"WA":7705281,"WV":1793716,"WI":5893718,"WY":576851};
@@ -14,10 +14,11 @@ const dense=c=>typeof c[0][0]!=='number'?c.map(dense):c.flatMap((p,i)=>{const q=
   return n<2||n>200?[p]:d3.range(n).map(k=>[p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])});
 
 // ---------- load
-Promise.all(['places.json','shows.json','world.json','states.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,s,wo,us])=>{
+Promise.all(['places.json','shows.json','base.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,s,base])=>{
   P=p.map((a,i)=>({i,name:a[0],st:a[1],ct:a[2],ll:[a[4],a[3]],key:'c'+i}));
   S=s.map((a,i)=>({i,id:a[0],t:a[1],s:a[2],e:a[3]||a[2],noend:!a[3],now:a[4],net:a[5],g:a[6],loc:a[7],wiki:a[8]===1?a[1]:a[8],im:a[9]}));
-  W=topojson.feature(wo,wo.objects.c).features;W.forEach(f=>f.geometry.coordinates=dense(f.geometry.coordinates));U=topojson.feature(us,us.objects.s).features;U.mesh=topojson.mesh(us,us.objects.s,(a,b)=>a!==b);
+  W=topojson.feature(base,base.objects.c).features;U=topojson.feature(base,base.objects.s).features;U.mesh=topojson.mesh(base,base.objects.s,(a,b)=>a!==b);
+  [...W,...U].forEach(f=>f.geometry.coordinates=dense(f.geometry.coordinates));U.mesh.coordinates=dense(U.mesh.coordinates);
   U.forEach(f=>SN[f.properties.c]=f.properties.n);
   byPlace=P.map(()=>new Set);byState={};byCtry={};
   const add=(o,k,i)=>(o[k]??=new Set).add(i);
