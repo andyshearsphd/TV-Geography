@@ -958,7 +958,7 @@
 [958,"Good Company",1996,1996,0,"CBS",["Comedy"],[[0,3,"","","",""]],"","tt0115186"],
 [959,"Good Grief",1990,1991,0,"Fox",["Comedy"],[[1,"OH","","","","Dacron"]],"","tt0098807"],
 [960,"The Good Guys",2010,2010,0,"Fox",["Comedy","Action"],[[0,2,"Texas Star Ferris Wheel, Fair Park","","",""]],"The Good Guys (2010 TV series)","tt1567254"],
-[961,"The Good Guys",1968,1970,0,"Fox",["Comedy"],[[0,2,"","","",""]],"The Good Guys (1968 TV series)","tt0062567"],
+[961,"The Good Guys",1968,1970,0,"CBS",["Comedy"],[[0,2,"","","",""]],"The Good Guys (1968 TV series)","tt0062567"],
 [962,"The Good Life",1994,1994,0,"NBC",["Comedy"],[[0,10,"","","",""]],"The Good Life (1994 TV series)","tt0108790"],
 [963,"Good Morning, Miami",2002,2003,0,"NBC",["Comedy"],[[0,30,"WPTV, West Palm Beach","","",""]],1,"tt0320018"],
 [964,"Good Morning, World",1967,1968,0,"CBS",["Comedy"],[[0,0,"","","",""]],"","tt0061257"],
@@ -2226,7 +2226,7 @@
 [2232,"Sirens",1993,1995,0,"Syndicated",["Drama"],[[0,57,"","","",""]],"","tt0106133"],
 [2233,"Siskel & Ebert & the Movies",1986,1999,0,"Syndicated",["Talk"],[[0,10,"","","",""]],"At the Movies (1986 TV program)","tt0090523"],
 [2234,"Sister Kate",1989,1990,0,"",[],[[0,10,"","","",""]],"Sister Kate (TV series)","tt0096698"],
-[2235,"Sister, Sister",1994,1999,0,"WB",["Comedy"],[[0,80,"","","",""]],"Sister, Sister (TV series)","tt0108927"],
+[2235,"Sister, Sister",1994,1999,0,"ABC, WB",["Comedy"],[[0,80,"","","",""]],"Sister, Sister (TV series)","tt0108927"],
 [2236,"Sisters",1991,1996,0,"NBC",["Drama"],[[0,241,"","","",""]],"","tt0101199"],
 [2237,"Six Degrees",2006,2007,0,"ABC",["Drama"],[[0,3,"","","",""]],"Six Degrees (TV series)","tt0801427"],
 [2238,"Six Feet Under",2001,2005,0,"HBO",["Drama"],[[0,0,"","","",""]],"Six Feet Under (TV series)","tt0248654"],
@@ -7914,5 +7914,6 @@
 [7922,"The Valley: Persian Style",2026,2026,1,"Bravo",["Reality"],[[1,"CA","","","San Fernando Valley",""]],1,"tt36849388"],
 [7923,"VisionQuest",2026,2026,0,"Disney+",["Action"],[[3,"","","","","Madripoor"],[0,699,"","","",""],[0,35,"","","",""]],1,"tt23112594"],
 [7924,"Widow's Bay",2026,2026,1,"Apple TV",["Drama","Comedy"],[[3,"","","","New England","Widow's Bay"]],1,"tt33332385"],
-[7925,"The Wonderfools",2026,2026,0,"Netflix",["Drama","Comedy"],[[2,"South Korea","","","South Korea","Haeseong"]],1,"tt34440854"]
+[7925,"The Wonderfools",2026,2026,0,"Netflix",["Drama","Comedy"],[[2,"South Korea","","","South Korea","Haeseong"]],1,"tt34440854"],
+[7926,"Mystery Science Theater 3000",2017,2022,0,"Netflix, Gizmoplex",["Science Fiction","Comedy"],[[3,"","","","","Satellite of Love (spaceship)"],[3,"","","","","Moon 13 (moon base)"]],1,"tt6782014"]
 ]
