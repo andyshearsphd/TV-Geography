@@ -8,11 +8,16 @@ let P,S,W,U,view='us',w=0,h=0,dpr=1,T=d3.zoomIdentity,y0=FIRST,y1=LAST,genre='',
 let marks=[],rings=[],stat={},col={},R=1,maxN=30,geo={},byPlace,byState,byCtry,nyc,lax,near=new Set(['Canada','Mexico','Bahamas','Cuba']);
 const SN={},on=()=>new Uint8Array(S.length);let act;
 
+// Borders that follow a parallel, such as 49 north, have few points. D3 joins points by great circles, which bow away
+// from the parallel, so add points along each long edge first.
+const dense=c=>typeof c[0][0]!=='number'?c.map(dense):c.flatMap((p,i)=>{const q=c[i+1];if(!q)return[p];const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/.5);
+  return n<2||n>200?[p]:d3.range(n).map(k=>[p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])});
+
 // ---------- load
 Promise.all(['places.json','shows.json','world.json','states.json'].map(f=>fetch(f).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,s,wo,us])=>{
   P=p.map((a,i)=>({i,name:a[0],st:a[1],ct:a[2],ll:[a[4],a[3]],key:'c'+i}));
   S=s.map((a,i)=>({i,id:a[0],t:a[1],s:a[2],e:a[3]||a[2],noend:!a[3],now:a[4],net:a[5],g:a[6],loc:a[7],wiki:a[8]===1?a[1]:a[8],im:a[9]}));
-  W=topojson.feature(wo,wo.objects.c).features;U=topojson.feature(us,us.objects.s).features;U.mesh=topojson.mesh(us,us.objects.s,(a,b)=>a!==b);
+  W=topojson.feature(wo,wo.objects.c).features;W.forEach(f=>f.geometry.coordinates=dense(f.geometry.coordinates));U=topojson.feature(us,us.objects.s).features;U.mesh=topojson.mesh(us,us.objects.s,(a,b)=>a!==b);
   U.forEach(f=>SN[f.properties.c]=f.properties.n);
   byPlace=P.map(()=>new Set);byState={};byCtry={};
   const add=(o,k,i)=>(o[k]??=new Set).add(i);
