@@ -292,7 +292,7 @@ function route(){readHash();$('net').value=net;$('genre').value=genre;size()}
 addEventListener('hashchange',()=>{if(S){const v=view;readHash();sel=null;apply();if(v!==view&&w)build()}});
 
 // ---------- below the map
-function offmap(){const b=[0,0,0,0],f=new Map;S.forEach(x=>{b[Math.min(...x.loc.map(l=>l[0]))]++;x.loc.forEach(l=>{if(l[0]===3&&l[5])l[5].split('; ').forEach(n=>f.has(n)?f.get(n).push(x.i):f.set(n,[x.i]))})});
+function offmap(){const b=[0,0,0,0],f=new Map;S.forEach(x=>{b[Math.min(...x.loc.map(l=>l[0]))]++;x.loc.forEach(l=>{if(l[0]===3&&l[5])l[5].split('; ').forEach(n=>{const v=f.get(n);if(!v)f.set(n,[x.i]);else if(!v.includes(x.i))v.push(x.i)})})});
   const m=d3.max(b);$('prec').innerHTML=['have a city, and a dot','have a state but no real city, and share its ring','have a country but no real city, and share its ring on the world map','are fictional or too vague to place'].map((t,i)=>`<div><b>${fmt(b[i])}</b><span>${t}</span><i style="width:${100*b[i]/m}%"></i></div>`).join('');
   const L=d3.sort([...f],d=>-d[1].length,d=>d[0]);const put=n=>$('fic').innerHTML=L.slice(0,n).map(([k,v])=>`<button data-show="${v[0]}">${esc(k)}${v.length>1?' '+v.length:''}</button>`).join('')+(n<L.length?`<button id="fm">Show all ${fmt(L.length)}</button>`:'');put(innerWidth<700?24:44);
   $('fic').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fm')return put(L.length);const v=f.get(L[[...$('fic').children].indexOf(t)][0]);if(v.length===1)show(v[0]);else{pick=sel=null;limit=few1();fic={name:L[[...$('fic').children].indexOf(t)][0],ids:v};panel();draw()}$('panel').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'})}}
