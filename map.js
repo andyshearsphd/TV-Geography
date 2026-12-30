@@ -2,8 +2,8 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),fmt=d3.format(',');
 const POP={"AL":5024279,"AK":733391,"AZ":7151502,"AR":3011524,"CA":39538223,"CO":5773714,"CT":3605944,"DE":989948,"DC":689545,"FL":21538187,"GA":10711908,"HI":1455271,"ID":1839106,"IL":12812508,"IN":6785528,"IA":3190369,"KS":2937880,"KY":4505836,"LA":4657757,"ME":1362359,"MD":6177224,"MA":7029917,"MI":10077331,"MN":5706494,"MS":2961279,"MO":6154913,"MT":1084225,"NE":1961504,"NV":3104614,"NH":1377529,"NJ":9288994,"NM":2117522,"NY":20201249,"NC":10439388,"ND":779094,"OH":11799448,"OK":3959353,"OR":4237256,"PA":13002700,"RI":1097379,"SC":5118425,"SD":886667,"TN":6910840,"TX":29145505,"UT":3271616,"VT":643077,"VA":8631393,"WA":7705281,"WV":1793716,"WI":5893718,"WY":576851};
-const US='United States of America',LAST=2026,FIRST=1944,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const zmEl=document.querySelector('.zm'),crEl=document.querySelector('.cr'),cv=$('map'),ctx=cv.getContext('2d');
+const US='United States of America',LAST=2026,FIRST=1941,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const zmEl=document.querySelector('.zm'),cv=$('map'),ctx=cv.getContext('2d');
 let P,S,W,U,view='us',w=0,h=0,dpr=1,T=d3.zoomIdentity,y0=FIRST,y1=LAST,genre='',net='',nar='',mode='places',pick=null,sel=null,playing=0,limit=innerWidth<1240?12:60;
 let marks=[],rings=[],stat={},col={},R=1,maxN=30,geo={},byPlace,byState,byCtry,nyc,lax,near=new Set(['Canada','Mexico','Bahamas','Cuba']);
 const SN={},on=()=>new Uint8Array(S.length);let act;
@@ -35,7 +35,7 @@ Promise.all(['places.json','shows.json','base.json'].map(f=>fetch(f+VER).then(r=
   const opt=([k,n])=>`<option value="${esc(k)}">${esc(k)} (${fmt(n)})</option>`,tally=f=>d3.sort(d3.rollups(S.flatMap(f),v=>v.length,d=>d),d=>-d[1]);
   $('genre').insertAdjacentHTML('beforeend',tally(x=>x.g).map(opt).join(''));
   const nt=tally(x=>x.nets);$('net').insertAdjacentHTML('beforeend',`<optgroup label="Most shows">${nt.slice(0,20).map(opt).join('')}</optgroup><optgroup label="All, A to Z">${nt.sort((a,b)=>a[0].localeCompare(b[0],'en',{sensitivity:'base'})).map(opt).join('')}</optgroup>`);
-  offmap();new ResizeObserver(size).observe($('box'));new ResizeObserver(hist).observe($('hist'));
+  new ResizeObserver(size).observe($('box'));new ResizeObserver(hist).observe($('hist'));
   route();
 }).catch(e=>{$('find').textContent='The map data did not load ('+e.message+'). Reload the page to try again.'});
 
@@ -100,7 +100,7 @@ function recount(jump){
   stat={};const st={};let all=0;S.forEach(x=>{if(!act[x.i])return;const s=new Set;x.loc.forEach(l=>{if(!here(l))return;if(l[0]===0&&P[l[1]].ct===US)s.add(P[l[1]].st);if(l[0]===1)s.add(l[1])});s.forEach(k=>{if(POP[k]){st[k]=(st[k]||0)+1;all++}})});
   const people=d3.sum(Object.values(POP));for(const k in POP){const ex=all*POP[k]/people;stat[k]={n:st[k]||0,ex,q:ex?(st[k]||0)/ex:0}}
   $('cnt').textContent=fmt(tot)+(tot===1?' show':' shows');
-  finding();legend();hist();if(!pick)panel();$('asl').hidden=view==='pp';$('rings').parentNode.hidden=view==='pp';
+  $('fd').textContent='Show '+$('cnt').textContent;finding();legend();hist();if(!pick)panel();if(!playing)offmap();$('asl').hidden=view==='pp';$('rings').parentNode.hidden=view==='pp';
   if(jump||CALM){[...marks,...rings].forEach(m=>rad[m.key]=m.n);draw()}else tween();
 }
 let rad={},rafId=0;
@@ -109,7 +109,7 @@ const size1=n=>n<=0?0:Math.max(1.5,R*Math.sqrt(n))*Math.pow(T.k,.42);
 const QB=[.25,.5,.8,1.25,2,4],QC=['b3','b2','b1','mid','o1','o2','o3'],few=s=>s.ex<5;
 
 // ---------- drawing
-function colours(){const e=document.createElement('i');document.body.append(e);for(const c of['sea','land','near','line','ink','soft','red','redline','yel','page','b3','b2','b1','mid','o1','o2','o3']){e.style.color=`var(--${c})`;col[c]=getComputedStyle(e).color}e.remove()}
+function colours(){const e=document.createElement('i');document.body.append(e);for(const c of['sea','land','near','line','ink','soft','red','redline','teal','page','b3','b2','b1','mid','o1','o2','o3']){e.style.color=`var(--${c})`;col[c]=getComputedStyle(e).color}e.remove()}
 new MutationObserver(()=>{colours();draw();legend()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{colours();draw();legend()});
 let hatchP;
 function hatch(){const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.strokeStyle=col.soft;x.lineWidth=1;x.beginPath();x.moveTo(-2,10);x.lineTo(10,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(6,10);x.lineTo(10,6);x.stroke();return ctx.createPattern(c,'repeat')}
@@ -125,7 +125,7 @@ function draw(){
     ctx.strokeStyle=view==='pp'?col.page:col.line;ctx.lineWidth=(view==='world'?.6:.9)/k;ctx.stroke(L.p)}
   if(view==='pp'&&sel){const L=geo.land.find(l=>l.k===sel.k);if(L){ctx.strokeStyle=col.ink;ctx.lineWidth=2.6/k;ctx.stroke(L.p)}}
   if(geo.states&&k>2.5){ctx.strokeStyle=col.line;ctx.lineWidth=.6/k;ctx.stroke(geo.states)}
-  ctx.setTransform(dpr,0,0,dpr,0,0);const X=m=>m.x*k+T.x,Y=m=>m.y*k+T.y;{const z=zmEl;const c=crEl;boxes=[z,c].map(z=>[z.offsetLeft-4,z.offsetTop-4,z.offsetLeft+z.offsetWidth+4,z.offsetTop+z.offsetHeight+4])}
+  ctx.setTransform(dpr,0,0,dpr,0,0);const X=m=>m.x*k+T.x,Y=m=>m.y*k+T.y;{const z=zmEl;boxes=[z].map(z=>[z.offsetLeft-4,z.offsetTop-4,z.offsetLeft+z.offsetWidth+4,z.offsetTop+z.offsetHeight+4])}
   if(view==='pp'){dcBox(X,Y);names(k);return}
   names(k);
   const dim=!!pick;ctx.globalAlpha=dim?.16:1;
@@ -138,7 +138,7 @@ function draw(){
     else{ctx.globalAlpha=(dim?.16:1)*(r>5?.74:.9);ctx.fillStyle=col.red;ctx.fill();ctx.globalAlpha=dim?.16:1;ctx.strokeStyle=r>3.2?col.redline:col.page;ctx.lineWidth=r>3.2?1:.5;ctx.stroke()}
   }
   ctx.globalAlpha=1;
-  if(sel&&!dim){const m=vis.find(m=>m.key===sel.key);if(m){ctx.beginPath();ctx.arc(m.sx,m.sy,(m.held?9:m.r)+3.5,0,7);ctx.strokeStyle=col.ink;ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=col.yel;ctx.lineWidth=2.6;ctx.stroke()}}
+  if(sel&&!dim){const m=vis.find(m=>m.key===sel.key);if(m){ctx.beginPath();ctx.arc(m.sx,m.sy,(m.held?9:m.r)+3.5,0,7);ctx.strokeStyle=col.page;ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle=col.teal;ctx.lineWidth=3;ctx.stroke()}}
   if(dim)route1(X,Y);else labels(vis,k);
 }
 let boxes=[];
@@ -163,12 +163,12 @@ function labels(vis,k){
     const c=[[r,0],[-r-q,0],[-q/2,-r-7],[-q/2,r+7],[r*.72,-r*.72-5],[r*.72,r*.72+5],[-r*.72-q,-r*.72-5],[-r*.72-q,r*.72+5]];
     for(const[a,b]of c){const x=m.sx+a,y=m.sy+b,B=[x-2,y-H,x+q+2,y+H];if(free(B)&&!seen.some(o=>o!==m&&o.block&&B[0]<o.block[2]&&B[2]>o.block[0]&&B[1]<o.block[3]&&B[3]>o.block[1])){boxes.push(B);text(t,x,y,f,col.ink,halo);n++;break}}}
 }
-const getInk=()=>/^rgb\(2[0-9]{2}, 1[0-9]{2}/.test(col.red)||matchDark()?'#1a0500':'#fff',matchDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const getInk=()=>/^rgb\(2[0-9]{2}, 1[0-9]{2}/.test(col.red)||matchDark()?'#1a0500':'#fff',matchDark=()=>true;
 function dcBox(X,Y){const s=stat.DC;if(!s)return;const c=few(s)?col.land:col[QC[d3.bisectRight(QB,s.q)]],a=[geo.mid.DC[0]*T.k+T.x,geo.mid.DC[1]*T.k+T.y],b=[geo.dc[0]*T.k+T.x,geo.dc[1]*T.k+T.y];if(T.k>9)return;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=col.ink;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle=c;ctx.fillRect(b[0]-8,b[1]-8,16,16);ctx.strokeStyle=sel?.k==='DC'?col.ink:col.page;ctx.lineWidth=sel?.k==='DC'?2.6:1.2;ctx.strokeRect(b[0]-8,b[1]-8,16,16);text('D.C.',b[0]-tw('D.C.',F(13,600))/2,b[1]+18,F(13,600),col.ink)}
 function spots(x){const u=new Set;return x.loc.filter(l=>!x.tm||(!ssn||l[8]===ssn)&&!u.has(l[0]+'|'+l[1])&&u.add(l[0]+'|'+l[1])).map((l,j)=>{let q=null,n='';if(l[0]===0){q=P[l[1]].xy;n=P[l[1]].name}else if(l[0]===1){q=view==='world'?geo.pt(d3.geoCentroid(U.find(f=>f.properties.c===l[1]))):geo.mid[l[1]];n=SN[l[1]]}else if(l[0]===2){q=view==='world'||l[1]==='Canada'||l[1]==='Mexico'?geo.mid[l[1]]:null;n=l[1]}return q&&{x:q[0],y:q[1],n,ring:l[0]>0,first:x.tm&&!ssn&&!x.mn?0:!j}}).filter(Boolean)}
 function route1(X,Y){const A=spots(pick);if(!A.length)return;const a=A[0];ctx.lineWidth=2.2;ctx.strokeStyle=col.ink;
   if(!pick.tm||ssn)A.slice(1).forEach(b=>{const x1=X(a),y1_=Y(a),x2=X(b),y2=Y(b),mx=(x1+x2)/2,my=(y1_+y2)/2-Math.hypot(x2-x1,y2-y1_)*.18;ctx.beginPath();ctx.moveTo(x1,y1_);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke()});
-  d3.reverse(A).forEach(b=>{const r=b.first?10:7;ctx.beginPath();ctx.arc(X(b),Y(b),r,0,7);ctx.fillStyle=b.ring?col.page:col.yel;ctx.fill();ctx.lineWidth=b.ring?3:2;ctx.strokeStyle=col.ink;ctx.stroke();boxes.push([X(b)-r,Y(b)-r,X(b)+r,Y(b)+r])});
+  d3.reverse(A).forEach(b=>{const r=b.first?10:7;ctx.beginPath();ctx.arc(X(b),Y(b),r,0,7);ctx.fillStyle=b.ring?col.page:col.teal;ctx.fill();ctx.lineWidth=b.ring?3:2;ctx.strokeStyle=b.ring?col.teal:col.ink;ctx.stroke();boxes.push([X(b)-r,Y(b)-r,X(b)+r,Y(b)+r])});
   A.forEach(b=>{const f=F(14,700),q=tw(b.n,f),x=X(b),y=Y(b);for(const[c,d]of[[14,0],[-14-q,0],[-q/2,-20],[-q/2,20]]){const B=[x+c-2,y+d-9,x+c+q+2,y+d+9];if(free(B)){boxes.push(B);text(b.n,x+c,y+d,f,col.ink,col.page);break}}})}
 
 // ---------- key
@@ -195,7 +195,7 @@ el.addEventListener('pointerdown',e=>{if(!hx)return;stop();const x=e.clientX-el.
 const move=e=>{if(mode===null)return;const v=yr(e);if(mode===0)y0=Math.min(lim(v),y1);else if(mode===1)y1=Math.max(lim(v-1),y0);else{const d=Math.round(v-at),L=b0-a0;y0=Math.max(FIRST,Math.min(LAST-L,a0+d));y1=y0+L}recount()};
 el.addEventListener('pointermove',move);for(const t of['pointerup','pointercancel'])el.addEventListener(t,()=>mode=null)}
 for(const[i,f]of[['y0',v=>y0=Math.min(v,y1)],['y1',v=>y1=Math.max(v,y0)]])$(i).onchange=e=>{stop();const v=Math.round(+e.target.value);if(v>=FIRST&&v<=LAST)f(v);recount();$('y0').value=y0;$('y1').value=y1};
-function stop(){if(playing){clearInterval(playing);playing=0;$('play').textContent='Play'}}
+function stop(){if(playing){clearInterval(playing);playing=0;$('play').textContent='Play';offmap()}}
 $('play').onclick=()=>{if(playing)return stop();if(!S)return;if(y1-y0>25||y1>=LAST){const L=y1-y0>25?4:y1-y0;y0=FIRST+4;y1=y0+L}if(pick)unpick();$('play').textContent='Pause';recount();playing=setInterval(()=>{if(y1>=LAST)return stop();y0++;y1++;recount()},CALM?1200:420)};
 const few1=()=>innerWidth<1240?12:60,kinds=()=>nar?nar==='narrative'?'settings':'locations':'',fname=()=>[net,genre,net||genre?kinds():cap(kinds())].filter(Boolean).join(', '),any=()=>net||genre||nar;
 // v is a network (k = 'n') or a genre (k = 'g'). The menus combine. A tag, which comes with the show it was tapped on,
@@ -204,8 +204,14 @@ function filter(k,v,from){stop();if(k==='n')net=v;else if(k==='s')nar=v;else gen
   if(from){nar='';if(k==='n')genre='';else net='';if(!inYears(from,y0,y1)){y0=FIRST;y1=LAST}mode='shows';$('q').value=''}else mode='places';
   apply();setHash(!!from);
   if(from){d3.select(cv).call(zoom.transform,d3.zoomIdentity);if(innerWidth<1240)document.querySelector('.bar').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'})}}
-function apply(){pick=fic=null;limit=few1();$('net').value=net;$('genre').value=genre;$('nar').value=nar;if(mode==='shows')sel=null;recount();$('panel').scrollTop=0}
-$('genre').onchange=e=>filter('g',e.target.value);$('net').onchange=e=>filter('n',e.target.value);$('nar').onchange=e=>filter('s',e.target.value);$('rings').onchange=$('aside').onchange=()=>recount();
+// the menus, the switch and the words under the search box all say which filters are on
+function menus(){$('net').value=net;$('genre').value=genre;$('nar').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===nar));
+  const L=[['g',genre],['n',net],['s',cap(kinds())]].filter(d=>d[1]);$('on').hidden=!L.length;$('on').innerHTML=L.map(([k,t])=>`<button data-k="${k}" aria-label="Remove ${esc(t)}"><span>${esc(t)}</span><i>&times;</i></button>`).join('')}
+const flap=o=>{$('fp').hidden=!o;$('fb').setAttribute('aria-expanded',o)};
+$('fb').onclick=()=>flap($('fp').hidden);$('fd').onclick=()=>{flap(false);$('fb').focus()};$('fc').onclick=()=>{net=genre=nar='';mode='places';apply();setHash()};
+$('on').onclick=e=>{const b=e.target.closest('button');if(b){filter(b.dataset.k,'');$('fb').focus({preventScroll:true})}};
+function apply(){pick=fic=null;limit=few1();menus();if(mode==='shows')sel=null;recount();$('panel').scrollTop=0}
+$('genre').onchange=e=>filter('g',e.target.value);$('net').onchange=e=>filter('n',e.target.value);$('nar').onclick=e=>{const b=e.target.closest('button');if(b)filter('s',b.dataset.v)};$('rings').onchange=$('aside').onchange=()=>recount();
 
 // ---------- words
 function finding(){const all=!any()&&y0===FIRST&&y1===LAST,when=y0===FIRST&&y1===LAST?'':y0===y1?` on air in ${y0}`:` on air from ${y0} to ${y1}`,kind=nar?nar==='narrative'?' with a setting':' with a location':'',what=[net==='Syndicated'?'syndicated':net,genre.toLowerCase()].filter(Boolean).map(s=>s+' ').join('');let t='';
@@ -234,7 +240,7 @@ const key=x=>x.k??=x.t.replace(/^(the|an?) +/i,'').replace(/^[^\p{L}\p{N}]+/u,''
 const ORD={old:['Oldest first',(a,b)=>!a.s-!b.s||a.s-b.s||byTitle(a,b)],new:['Newest first',(a,b)=>!a.s-!b.s||b.s-a.s||byTitle(a,b)],az:['Title, A to Z',byTitle],za:['Title, Z to A',(a,b)=>byTitle(b,a)]};
 const list=L=>(L.length>1?`<label class="ord">Sort <select class="fld" id="ord">${Object.entries(ORD).map(([k,v])=>`<option value="${k}"${k===order?' selected':''}>${v[0]}</option>`).join('')}</select></label>`:'')+`<ol>${d3.sort(L,ORD[order][1]).slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;
 const head=(t,c,first)=>any()?`<h2>${esc(fname())}</h2><p class="mut">${c} <button class="back" data-clear>Clear filter</button></p><div class="tabs seg" role="group" aria-label="List"><button data-mode="places" aria-pressed="${mode==='places'}">${first}</button><button data-mode="shows" aria-pressed="${mode==='shows'}">Shows</button></div>`:`<h2>${t}</h2><p class="mut">${c}</p>`;
-function panel(){const el=$('panel');if(!S)return;
+function panel(){const el=$('panel');if(!S)return;$('off').hidden=!!pick;
   if(fic){el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(fic.name)}</h2><p>${fic.ids.length} shows, no real place on record</p>`+list(fic.ids.map(i=>S[i]));return}
   if(sel){let set,name,sub='',hood='';
     if(view==='pp'){const s=stat[sel.k];if(!s)return sel=null,panel();name=SN[sel.k];const L=S.filter(x=>act[x.i]&&x.loc.some(l=>here(l)&&(l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k||l[0]===1&&l[1]===sel.k)));set=L.map(x=>x.i);sub=few(s)?`${fmt(s.n)} shows, too small a state to judge with these filters`:`${fmt(s.n)} ${s.n===1?'show':'shows'}, ${s.q>=1?s.q.toFixed(2)+' times':Math.round(s.q*100)+'% of'} an even share for its population`}
@@ -258,7 +264,7 @@ const byAir=x=>{const m=d3.rollup(x.loc.filter(l=>l[8]),v=>v,l=>l[8]),of=l=>`<sm
   if(m.size===1&&m.has(1)&&seasons(x)===1)return`<h3 class="sh">Episode by episode</h3><p class="eps">${d3.sort([...m.values()][0],l=>l[10]).map(of).join('<br>')}</p>`;
   return`<h3 class="sh">Season by season</h3><p class="mut">${x.mn?`These are on top of the main ${word(x,1)}. `:''}Tap a season to see it on the map.</p><ol class="ssn">${d3.sort([...m],d=>d[0]).map(([n,v])=>{const a=v.filter(l=>!l[10]),b=d3.sort(v.filter(l=>l[10]),l=>l[10]),f=v[0],to=f[9]>n;
   return`<li><button data-ssn="${n}" aria-pressed="${ssn===n}"><span class="sn">${n}</span><span><b>${esc(a.map(spell).join('; '))||'No place for the whole season'}</b><br><small>${to?`Seasons ${n} to ${f[9]}, `:''}${f[6]===f[7]?f[6]:f[6]+' to '+f[7]}</small>${b.map(l=>'<br>'+of(l)).join('')}</span></button></li>`}).join('')}</ol>`};
-function card(){const x=pick,k=known(x).filter(d=>!d.l[8]),main=d=>d.j===0&&x.mn,rest=k.filter(d=>!main(d)).length,
+function card(){$('off').hidden=true;const x=pick,k=known(x).filter(d=>!d.l[8]),main=d=>d.j===0&&x.mn,rest=k.filter(d=>!main(d)).length,
     lab=d=>main(d)?x.tm||rest?'Main '+word(x,1):cap(word(x,1)):x.tm||k[0].j===0?'Other '+word(x,rest)+(x.tm&&!d.l[3]?', season or episode not known':''):cap(word(x,rest)),
     A=[...(x.tm&&!x.mn?[[where(x),'',4,cap(word(x,2)),[]]]:[]),...k.length?k.map(d=>[d.s,d.l[3],d.l[0],lab(d),d.l]):x.tm?[]:[['No place on record','',3,cap(word(x,1)),[]]]];
   $('panel').innerHTML=`<button class="back" id="bk">Back</button><h2>${esc(x.t)}</h2><p>${esc(span(x))}</p>${syn[x.id]?`<p class="syn">${esc(syn[x.id])}</p>`:''}${x.nets.length?`<div class="tags big"><span>Network</span>${x.nets.map(v=>tag('n',v)).join('')}</div>`:''}${x.g.length?`<div class="tags big"><span>Genre</span>${x.g.map(v=>tag('g',v)).join('')}</div>`:''}<div class="kv">${A.map((a,i)=>{const more=a[2]===4?`It moves from ${seasons(x)>1?'season to season':'episode to episode'}, so no place is the main one`:a[2]===0?'':a[2]<3?a[4][5]?'Fictional place, counted with '+esc(a[2]===1?SN[a[4][1]]:a[4][1]):a[4][2]?'City not placed on the map yet':a[2]===1?'State only, no city named':'Country only, no city named':'Not on the map';return`<div>${i&&A[i-1][3]===a[3]?'':`<small>${esc(a[3])}</small><br>`}<b>${esc(a[0])}</b>${a[1]?`<br><small>${esc(a[1])}</small>`:''}${more?`<br><small>${more}</small>`:''}</div>`}).join('')}<div><small>TV Geography Record ID #${String(x.id).padStart(5,'0')}</small><br>${x.wiki?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wiki.replace(/ /g,'_')).replace('%23','#')}">Wikipedia</a>`:''}${x.wiki&&x.im?' &nbsp; ':''}${x.im?`<a href="https://www.imdb.com/title/${esc(x.im)}/">IMDb</a>`:''}</div></div>${x.tm?byAir(x):''}`}
@@ -269,7 +275,7 @@ function season(n){ssn=ssn===n?0:n;const far=ssn&&pick.loc.some(l=>l[8]===n&&(l[
 function choose(k){pick=fic=null;sel={key:k,k:k.slice(1)};limit=few1();panel();draw();const p=$('panel');if(w<700||innerWidth<1240)p.scrollIntoView({block:'nearest',behavior:CALM?'auto':'smooth'});else p.scrollTop=0}
 function show(i){stop();ssn=0;pick=S[i];$('hits').hidden=true;const far=pick.loc.some(l=>l[0]===0?!P[l[1]].xy:l[0]===2&&!geo.mid[l[1]]);const vis=pick.loc.some(l=>l[0]<3);if(vis&&view!=='world'&&far&&!pick.tm){go('world');card();return}if(view==='pp'&&vis){go('us');card();return}card();frame();draw();if(innerWidth<1240)$('box').scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'})}
 function frame(){const A=spots(pick);if(!A.length)return draw();const x=d3.extent(A,a=>a.x),y=d3.extent(A,a=>a.y),k=Math.max(1,Math.min(A.every(a=>a.ring)?2:view==='world'?6:4,.62*Math.min(w/(x[1]-x[0]||1),h/(y[1]-y[0]||1))));d3.select(cv).transition().duration(CALM?0:500).call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2).scale(k).translate(-(x[0]+x[1])/2,-(y[0]+y[1])/2))}
-function unpick(){pick=null;panel();draw()}
+function unpick(){pick=null;$('off').hidden=false;panel();draw()}
 $('panel').onclick=e=>{const a=e.target.closest('[data-f]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();const li=a.closest('li');return filter(a.dataset.f,a.dataset.v,pick||S[+li.querySelector('[data-show]').dataset.show])}
   const b=e.target.closest('button');if(!b)return;if(b.dataset.mode){mode=b.dataset.mode;limit=few1();return panel()}if('clear'in b.dataset){net=genre=nar='';mode='places';apply();return setHash()}
   if(b.dataset.ssn)return season(+b.dataset.ssn);if(b.id==='bk'){if(pick)unpick();else{sel=fic=null;limit=few1();panel();draw()}}else if(b.id==='mo'){limit+=200;panel()}else if(b.dataset.show)show(+b.dataset.show);else if(b.dataset.state)choose('s'+b.dataset.state);else if(b.dataset.place){const m=[...marks,...rings].find(m=>m.key===b.dataset.place);if(m)d3.select(cv).transition().duration(CALM?0:450).call(zoom.translateTo,m.x,m.y);choose(b.dataset.place)}};
@@ -289,15 +295,19 @@ $('hits').onclick=e=>{const b=e.target.closest('[data-show]');if(b){show(+b.data
 // ---------- views
 const VN={'per-person':'pp',world:'world'},press=()=>{for(const t of['us','pp','world'])$('t-'+t).setAttribute('aria-pressed',t===view)};
 function setHash(push){const h=hash(net,genre,nar);try{if(location.hash!==h)history[push?'pushState':'replaceState'](null,'',h)}catch{}}
-function readHash(){const[v,...r]=location.hash.slice(1).split('&'),q=new URLSearchParams(r.join('&').replace(/\+/g,'%2B'));view=VN[v]||'us';const has=(s,x)=>[...$(s).options].some(o=>o.value===x)?x:'';net=has('net',q.get('network')||'');genre=has('genre',q.get('genre')||'');nar=has('nar',q.get('setting')||'');mode=any()?'shows':'places';press()}
+function readHash(){const[v,...r]=location.hash.slice(1).split('&'),q=new URLSearchParams(r.join('&').replace(/\+/g,'%2B'));view=VN[v]||'us';const has=(s,x)=>[...$(s).options].some(o=>o.value===x)?x:'';net=has('net',q.get('network')||'');genre=has('genre',q.get('genre')||'');nar=['narrative','non-narrative'].find(v=>v===q.get('setting'))||'';mode=any()?'shows':'places';press()}
 function go(v){view=v;sel=null;if(!pick)fic=null;limit=few1();press();setHash();if(w)build()}
 for(const t of['us','pp','world'])$('t-'+t).onclick=()=>{if(t==='pp')pick=null;go(t);if(pick)card()};
-function route(){readHash();$('net').value=net;$('genre').value=genre;$('nar').value=nar;size()}
+function route(){readHash();menus();size()}
 addEventListener('hashchange',()=>{if(S){const v=view;readHash();sel=null;apply();if(v!==view&&w)build()}});
 
 // ---------- below the map
-function offmap(){const b=[0,0,0,0],f=new Map;S.forEach(x=>{b[Math.min(...x.loc.map(l=>l[0]))]++;x.loc.forEach(l=>{if(l[0]===3&&l[5])l[5].split('; ').forEach(n=>{const v=f.get(n);if(!v)f.set(n,[x.i]);else if(!v.includes(x.i))v.push(x.i)})})});
-  const m=d3.max(b);$('prec').innerHTML=['have a city, and a dot','have a state but no real city, and share its ring','have a country but no real city, and share its ring on the world map','are fictional or too vague to place'].map((t,i)=>`<div><b>${fmt(b[i])}</b><span>${t}</span><i style="width:${100*b[i]/m}%"></i></div>`).join('');
-  const L=d3.sort([...f],d=>-d[1].length,d=>d[0]);const put=n=>$('fic').innerHTML=L.slice(0,n).map(([k,v])=>`<button data-show="${v[0]}">${esc(k)}${v.length>1?' '+v.length:''}</button>`).join('')+(n<L.length?`<button id="fm">Show all ${fmt(L.length)}</button>`:'');put(innerWidth<700?24:44);
+// counts the shows the filters and years leave in, and steps aside while one show is open
+function offmap(){$('off').hidden=!!pick;const b=[0,0,0,0],f=new Map;let n=0;S.forEach(x=>{if(!act[x.i])return;n++;const A=x.loc.filter(l=>here(l));b[Math.min(...(A.length?A:x.loc).map(l=>l[0]))]++;A.forEach(l=>{if(l[0]===3&&l[5])l[5].split('; ').forEach(n=>{const v=f.get(n);if(!v)f.set(n,[x.i]);else if(!v.includes(x.i))v.push(x.i)})})});
+  const m=d3.max(b)||1,q=n?1-b[0]/n:0,k=Math.round(1/q),W3=['','','two','three','four','five','six','seven','eight','nine','ten'];
+  $('exact').textContent=!n?'No shows match':!b[0]?'None of these shows has an exact address':b[0]===n?'Every one has an exact address':q<.55&&k<11&&Math.abs(1/q-k)<.25?`One show in ${W3[k]} has no exact address`:`${Math.max(1,Math.round(100*q))}% have no exact address`;
+  const yrs=y0===FIRST&&y1===LAST?'':y0===y1?`on air in ${y0}`:`on air from ${y0} to ${y1}`;$('what').textContent=any()||yrs?`Counting ${fmt(n)} ${n===1?'show':'shows'}: ${[fname(),yrs].filter(Boolean).join(', ')}.`:`Counting all ${fmt(n)} shows.`;
+  $('prec').innerHTML=['have a city, and a dot','have a state but no real city, and share its ring','have a country but no real city, and share its ring on the world map','are fictional or too vague to place'].map((t,i)=>`<div><b>${fmt(b[i])}</b><span>${b[i]===1?t.replace('have','has').replace('are ','is ').replace('and share ','and shares '):t}</span><i style="width:${100*b[i]/m}%"></i></div>`).join('');
+  const L=d3.sort([...f],d=>-d[1].length,d=>d[0]);const put=n=>$('fic').innerHTML=L.slice(0,n).map(([k,v])=>`<button data-show="${v[0]}">${esc(k)}${v.length>1?' '+v.length:''}</button>`).join('')+(n<L.length?`<button id="fm">Show all ${fmt(L.length)}</button>`:'');put(innerWidth<700?24:44);if(!L.length)$('fic').innerHTML='<p>None among these shows.</p>';
   $('fic').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fm')return put(L.length);const v=f.get(L[[...$('fic').children].indexOf(t)][0]);if(v.length===1)show(v[0]);else{pick=sel=null;limit=few1();fic={name:L[[...$('fic').children].indexOf(t)][0],ids:v};panel();draw()}$('panel').scrollIntoView({block:'start',behavior:CALM?'auto':'smooth'})}}
 }
