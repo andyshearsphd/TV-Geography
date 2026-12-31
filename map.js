@@ -100,7 +100,7 @@ function recount(jump){
   stat={};const st={};let all=0;S.forEach(x=>{if(!act[x.i])return;const s=new Set;x.loc.forEach(l=>{if(!here(l))return;if(l[0]===0&&P[l[1]].ct===US)s.add(P[l[1]].st);if(l[0]===1)s.add(l[1])});s.forEach(k=>{if(POP[k]){st[k]=(st[k]||0)+1;all++}})});
   const people=d3.sum(Object.values(POP));for(const k in POP){const ex=all*POP[k]/people;stat[k]={n:st[k]||0,ex,q:ex?(st[k]||0)/ex:0}}
   $('cnt').textContent=fmt(tot)+(tot===1?' show':' shows');
-  $('fd').textContent='Show '+$('cnt').textContent;finding();legend();hist();if(!pick)panel();if(!playing)offmap();$('asl').hidden=view==='pp';$('rings').parentNode.hidden=view==='pp';
+  $('fd').textContent='Show '+$('cnt').textContent;finding();legend();if(pick)hist();else panel();if(!playing)offmap();$('asl').hidden=view==='pp';$('rings').parentNode.hidden=view==='pp';
   if(jump||CALM){[...marks,...rings].forEach(m=>rad[m.key]=m.n);draw()}else tween();
 }
 let rad={},rafId=0;
@@ -181,12 +181,20 @@ function legend(){const L=$('leg');if(!w||!geo.land)return;if(view==='pp'){const
 
 // ---------- years
 let hx,hy;
+// the place that is open, if any: its name and which locations belong to it. The timeline then counts only that place
+function focus(){let f=null;
+  if(fic)f={name:fic.name,at:l=>l[0]===3&&!!l[5]&&l[5].split('; ').includes(fic.name)};
+  else if(sel&&view==='pp')f={name:SN[sel.k]||sel.k,at:l=>l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k||l[0]===1&&l[1]===sel.k};
+  else if(sel){const k=sel.key.slice(1);f={name:sel.key[0]==='c'?pname(P[+k]):(SN[k]||(k===US?'United States':k))+', no mapped city',at:l=>isAt(l,sel.key)}}
+  return f&&pick&&!pick.loc.some(f.at)?null:f}
 function hist(){const el=$('hist'),W_=el.clientWidth,H=92;if(!W_||!S)return;el.setAttribute('viewBox',`0 0 ${W_} ${H}`);
-  hx=d3.scaleLinear([FIRST,LAST+1],[10,W_-10]);const n=new Array(LAST-FIRST+1).fill(0);S.forEach(x=>{if(x.s&&inFilter(x))for(let y=Math.max(FIRST,x.s);y<=Math.min(LAST,x.e);y++)n[y-FIRST]++});
+  hx=d3.scaleLinear([FIRST,LAST+1],[10,W_-10]);const n=new Array(LAST-FIRST+1).fill(0),pl=focus();S.forEach(x=>{if(x.s&&inFilter(x)&&(!pl||x.loc.some(pl.at)))for(let y=Math.max(FIRST,x.s);y<=Math.min(LAST,x.e);y++)if(!pl||x.loc.some(l=>pl.at(l)&&here(l,y,y)))n[y-FIRST]++});
+  $('hp').innerHTML=pl?`<b>${esc(pl.name)}</b> by year`:'<b>All places</b> by year';el.setAttribute('aria-label',`Shows on air each year, ${pl?pl.name:'all places'}. Drag the ends to change the years.`);
   const m=d3.max(n)||1,y=d3.scaleLinear([0,m],[H-22,14]),bw=hx(1)-hx(0),s=d3.select(el);
   s.selectAll('*').remove();s.selectAll('rect').data(n).join('rect').attr('x',(d,i)=>hx(FIRST+i)+.4).attr('width',Math.max(1,bw-.8)).attr('y',d=>y(d)).attr('height',d=>H-22-y(d)).style('fill',(d,i)=>FIRST+i>=y0&&FIRST+i<=y1?'var(--red)':'var(--line)');
   s.selectAll('text').data(d3.range(1950,2021,W_<560?20:10)).join('text').attr('x',d=>hx(d)+bw/2).attr('y',H-6).attr('text-anchor','middle').style('fill','var(--soft)').style('font-size','13px').text(d=>d);
-  const im=n.indexOf(m);s.append('text').attr('x',Math.min(W_-10,hx(FIRST+im)+bw/2)).attr('y',11).attr('text-anchor',im>60?'end':'middle').style('fill','var(--ink)').style('font-size','13px').text(`${fmt(m)} on air in ${FIRST+im}`);
+  const im=n.indexOf(m),tie=n.flatMap((d,i)=>d===m?[FIRST+i]:[]),tx=im<0?'No shows with these filters':tie.length<3?`${fmt(m)} on air in ${tie.join(' and ')}`:`At most ${fmt(m)} on air, first in ${FIRST+im}`,tl=s.append('text').attr('y',11).attr('text-anchor','middle').style('fill','var(--ink)').style('font-size','13px').text(tx),half=tl.node().getComputedTextLength()/2;
+  tl.attr('x',Math.max(10+half,Math.min(W_-10-half,hx(FIRST+Math.max(0,im))+bw/2)));
   const g=[['0',y0],['1',y1+1]].map(([k,v])=>s.append('g').attr('data-k',k).attr('transform',`translate(${hx(v)},0)`).style('cursor','ew-resize'));
   g.forEach(q=>{q.append('path').attr('d',`M0 14V${H-22}`).style('stroke','var(--ink)').style('stroke-width',2.5);q.append('rect').attr('x',-7).attr('y',(H-8)/2-13).attr('width',14).attr('height',26).attr('rx',4).style('fill','var(--page)').style('stroke','var(--ink)').style('stroke-width',2.5)});
   $('y0').value=y0;$('y1').value=y1}
@@ -241,11 +249,13 @@ const key=x=>x.k??=x.t.replace(/^(the|an?) +/i,'').replace(/^[^\p{L}\p{N}]+/u,''
 const ORD={old:['Oldest first',(a,b)=>!a.s-!b.s||a.s-b.s||byTitle(a,b)],new:['Newest first',(a,b)=>!a.s-!b.s||b.s-a.s||byTitle(a,b)],az:['Title, A to Z',byTitle],za:['Title, Z to A',(a,b)=>byTitle(b,a)]};
 const list=L=>(L.length>1?`<label class="ord">Sort <select class="fld" id="ord">${Object.entries(ORD).map(([k,v])=>`<option value="${k}"${k===order?' selected':''}>${v[0]}</option>`).join('')}</select></label>`:'')+`<ol>${d3.sort(L,ORD[order][1]).slice(0,limit).map(row).join('')}</ol>${L.length>limit?`<button class="more" id="mo">Show ${fmt(Math.min(200,L.length-limit))} more</button>`:''}`;
 const head=(t,c,first)=>any()?`<h2>${esc(fname())}</h2><p class="mut">${c} <button class="back" data-clear>Clear filter</button></p><div class="tabs seg" role="group" aria-label="List"><button data-mode="places" aria-pressed="${mode==='places'}">${first}</button><button data-mode="shows" aria-pressed="${mode==='shows'}">Shows</button></div>`:`<h2>${t}</h2><p class="mut">${c}</p>`;
-function panel(){const el=$('panel');if(!S)return;$('off').hidden=!!pick;
+const pname=p=>p.name+(p.ct===US?', '+p.st:(UKN(p)?', '+UKN(p):'')+(p.ct&&p.ct!==p.name?', '+p.ct:''));
+function panel(){panel1();hist()}
+function panel1(){const el=$('panel');if(!S)return;$('off').hidden=!!pick;
   if(fic){el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(fic.name)}</h2><p>${fic.ids.length} shows, no real place on record</p>`+list(fic.ids.map(i=>S[i]));return}
   if(sel){let set,name,sub='',hood='';
     if(view==='pp'){const s=stat[sel.k];if(!s)return sel=null,panel();name=SN[sel.k];const L=S.filter(x=>act[x.i]&&x.loc.some(l=>here(l)&&(l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k||l[0]===1&&l[1]===sel.k)));set=L.map(x=>x.i);sub=few(s)?`${fmt(s.n)} shows, too small a state to judge with these filters`:`${fmt(s.n)} ${s.n===1?'show':'shows'}, ${s.q>=1?s.q.toFixed(2)+' times':Math.round(s.q*100)+'% of'} an even share for its population`}
-    else{if(sel.key[0]==='c'){const p=P[+sel.key.slice(1)];name=p.name+(p.ct===US?', '+p.st:(UKN(p)?', '+UKN(p):'')+(p.ct&&p.ct!==p.name?', '+p.ct:''));set=[...byPlace[p.i]];
+    else{if(sel.key[0]==='c'){const p=P[+sel.key.slice(1)];name=pname(p);set=[...byPlace[p.i]];
         const c=d3.rollups(set.filter(i=>act[i]).flatMap(i=>S[i].loc.filter(l=>l[0]===0&&l[1]===p.i&&l[2]).map(l=>l[2])),v=>v.length,d=>d).sort((a,b)=>b[1]-a[1]);if(c.length>2)hood=`<p class="mut" style="margin-top:8px">Named more closely: ${c.slice(0,8).map(d=>esc(d[0])+' '+d[1]).join(', ')}.</p>`}
       else{const k=sel.key.slice(1);set=[...((view==='world'?byCtry:byState)[k]||byCtry[k]||[])];name=(SN[k]||(k===US?'United States':k));sub='fictional place or no mapped city, ';
         const c=d3.rollups(set.filter(i=>act[i]).flatMap(i=>[...new Set(S[i].loc.filter(l=>l[0]>0&&l[1]===k&&l[5]).flatMap(l=>l[5].split('; ')))]),v=>v.length,d=>d).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));if(c.length)hood=`<p class="mut" style="margin-top:8px">Fictional places here: ${c.slice(0,12).map(d=>esc(d[0])+(d[1]>1?' '+d[1]:'')).join(', ')}${c.length>12?`, and ${c.length-12} more`:''}.</p>`}
@@ -265,7 +275,8 @@ const byAir=x=>{const m=d3.rollup(x.loc.filter(l=>l[8]),v=>v,l=>l[8]),of=l=>`<sm
   if(m.size===1&&m.has(1)&&seasons(x)===1&&[...m.values()][0].some(l=>l[10]))return`<h3 class="sh">Episode by episode</h3><p class="eps">${d3.sort([...m.values()][0],l=>l[10]).map(of).join('<br>')}</p>`;
   return`<h3 class="sh">Season by season</h3><p class="mut">${x.mn?`These are on top of the main ${word(x,1)}. `:''}Tap a season to see it on the map.</p><ol class="ssn">${d3.sort([...m],d=>d[0]).map(([n,v])=>{const a=v.filter(l=>!l[10]),b=d3.sort(v.filter(l=>l[10]),l=>l[10]),f=v[0],to=f[9]>n;
   return`<li><button data-ssn="${n}" aria-pressed="${ssn===n}"><span class="sn">${n}</span><span><b>${esc(a.map(spell).join('; '))||'No place for the whole season'}</b><br><small>${to?`Seasons ${n} to ${f[9]}, `:''}${f[6]===f[7]?f[6]:f[6]+' to '+f[7]}</small>${b.map(l=>'<br>'+of(l)).join('')}</span></button></li>`}).join('')}</ol>`};
-function card(){$('off').hidden=true;const x=pick,k=known(x).filter(d=>!d.l[8]),main=d=>d.j===0&&x.mn,rest=k.filter(d=>!main(d)).length,
+function card(){card1();hist()}
+function card1(){$('off').hidden=true;const x=pick,k=known(x).filter(d=>!d.l[8]),main=d=>d.j===0&&x.mn,rest=k.filter(d=>!main(d)).length,
     lab=d=>main(d)?x.tm||rest?'Main '+word(x,1):cap(word(x,1)):d.j===0&&!x.tm?k.length>1?'Main '+word(x,1):cap(word(x,1)):x.tm||k[0].j===0?'Other '+word(x,rest)+(x.tm&&!d.l[3]?', season or episode not known':''):cap(word(x,rest)),
     A=[...(x.tm&&!x.mn?[[where(x),'',4,cap(word(x,2)),[]]]:[]),...k.length?k.map(d=>[d.s,d.l[3],d.l[0],lab(d),d.l]):x.tm?[]:[['No place on record','',3,cap(word(x,1)),[]]]];
   $('panel').innerHTML=`<button class="back" id="bk">Back</button><h2>${esc(x.t)}</h2><p>${esc(span(x))}</p>${syn[x.id]?`<p class="syn">${esc(syn[x.id])}</p>`:''}${x.nets.length?`<div class="tags big"><span>Network</span>${x.nets.map(v=>tag('n',v)).join('')}</div>`:''}${x.g.length?`<div class="tags big"><span>Genre</span>${x.g.map(v=>tag('g',v)).join('')}</div>`:''}<div class="kv">${A.map((a,i)=>{const more=a[2]===4?seasons(x)===1&&!x.loc.some(l=>l[10])?'Only one season has a place on record':`It moves from ${seasons(x)>1?'season to season':'episode to episode'}, so no place is the main one`:a[2]===0?'':a[2]<3?a[4][5]?'Fictional place, counted with '+esc(a[2]===1?SN[a[4][1]]:a[4][1]):a[4][2]?'City not placed on the map yet':a[2]===1?'State only, no city named':'Country only, no city named':'Not on the map';return`<div>${i&&A[i-1][3]===a[3]?'':`<small>${esc(a[3])}</small><br>`}<b>${esc(a[0])}</b>${a[1]?`<br><small>${esc(a[1])}</small>`:''}${more?`<br><small>${more}</small>`:''}</div>`}).join('')}<div><small>TV Geography Record ID #${String(x.id).padStart(5,'0')}</small><br>${x.wiki?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wiki.replace(/ /g,'_')).replace('%23','#')}">Wikipedia</a>`:''}${x.wiki&&x.im?' &nbsp; ':''}${x.im?`<a href="https://www.imdb.com/title/${esc(x.im)}/">IMDb</a>`:''}</div></div>${x.tm?byAir(x):''}`}
