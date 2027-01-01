@@ -1,6 +1,6 @@
 # TV-Geography
 
-**Where television is set**: an interactive map of the settings of 9,385 television shows, 1941 to 2026.
+**Where television is set**: an interactive map of the settings of 9,414 television shows, 1941 to 2026.
 
 Live map: https://andyshearsphd.github.io/TV-Geography/
 
