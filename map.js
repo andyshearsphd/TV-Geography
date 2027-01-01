@@ -27,7 +27,7 @@ let NI={},FAM={},NS=[],fam=0,REL=new Map,trail=[];
 let syn={};fetch('synopses.json'+VER).then(r=>r.ok?r.json():{}).then(d=>{syn=d;if(pick)card()}).catch(()=>{});
 Promise.all(['places.json','shows.json','base.json','networks.json','relations.json','prov.json'].map(f=>fetch(f+VER).then(r=>{if(!r.ok)throw Error(f);return r.json()}))).then(([p,s,base,nw,rel,prov])=>{
   NI=nw.n;nw.f.forEach(L=>L.forEach(n=>FAM[n]=L));
-  P=p.map((a,i)=>({i,name:a[0],st:a[1],ct:a[2],ll:[a[4],a[3]],key:'c'+i}));
+  P=p.map((a,i)=>({i,name:a[0],st:a[1],ct:a[2],ll:[a[4],a[3]],key:'c'+i,hb:a[5]}));
   S=s.map((a,i)=>({i,id:a[0],t:a[1],s:a[2],e:a[2]&&Math.max(a[3]||a[2],...a[7].map(l=>l[7]||0)),noend:!a[3],now:a[4],nets:[...new Set(a[5].split(',').map(n=>n.trim()).filter(Boolean).map(n=>NET[n]||n))],g:a[6],loc:a[7],wiki:a[8]===1?a[1]:a[8],im:a[9],nr:a[10],nv:a[11],tm:a[7].some(l=>l[8]),mn:a[7][0][0]<3||!!a[7][0][5]}));
   W=topojson.feature(base,base.objects.c).features;U=topojson.feature(base,base.objects.s).features;U.mesh=topojson.mesh(base,base.objects.s,(a,b)=>a!==b);
   [...W,...U].forEach(f=>f.geometry.coordinates=dense(f.geometry.coordinates));U.mesh.coordinates=dense(U.mesh.coordinates);
@@ -88,6 +88,8 @@ const inYears=(x,a,b)=>x.s?x.s<=b&&x.e>=a:a<=FIRST&&b>=LAST,inFilter=x=>(!genre|
 // a place kept by season (l[6] to l[7] are its years) counts only while that season was on; k is a mark's key: c and a place, r and a state or country
 const here=(l,a=y0,b=y1)=>l[6]===undefined||l[6]<=b&&l[7]>=a;
 const isAt=(l,k)=>k[0]==='c'?l[0]===0&&l[1]===+k.slice(1):l[0]===1&&(l[1]===k.slice(1)||k.slice(1)===US&&!inCA(l[1]))||l[0]===2&&l[1]===k.slice(1);
+// a big city breaks out into neighborhoods: p.hb sorts each name into one, and 'Queens|Rego Park' is Rego Park inside Queens
+const hoodOf=l=>l[0]===0&&l[2]&&P[l[1]].hb?.[l[2]]||'',inHood=(l,q)=>{const n=hoodOf(l);return!q||n===q||n.startsWith(q+'|')},isOpen=l=>isAt(l,sel.key)&&inHood(l,sel.nb);
 const stay=(i,k,a=y0,b=y1)=>!S[i].tm||S[i].loc.some(l=>isAt(l,k)&&here(l,a,b));
 const count=(set,k)=>{let n=0;for(const i of set)if(act[i]&&stay(i,k))n++;return n};
 function recount(jump){
@@ -171,7 +173,7 @@ function labels(vis,k){
 }
 const getInk=()=>/^rgb\(2[0-9]{2}, 1[0-9]{2}/.test(col.red)||matchDark()?'#1a0500':'#fff',matchDark=()=>true;
 function dcBox(X,Y){const s=stat.DC;if(!s)return;const c=few(s)?col.land:col[QC[d3.bisectRight(QB,s.q)]],a=[geo.mid.DC[0]*T.k+T.x,geo.mid.DC[1]*T.k+T.y],b=[geo.dc[0]*T.k+T.x,geo.dc[1]*T.k+T.y];if(T.k>9)return;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=col.ink;ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle=c;ctx.fillRect(b[0]-8,b[1]-8,16,16);ctx.strokeStyle=sel?.k==='DC'?col.ink:col.page;ctx.lineWidth=sel?.k==='DC'?2.6:1.2;ctx.strokeRect(b[0]-8,b[1]-8,16,16);text('D.C.',b[0]-tw('D.C.',F(13,600))/2,b[1]+18,F(13,600),col.ink)}
-function spots(x){const u=new Set;return x.loc.filter(l=>!x.tm||(!ssn||l[8]===ssn)&&!u.has(l[0]+'|'+l[1])&&u.add(l[0]+'|'+l[1])).map((l,j)=>{let q=null,n='';if(l[0]===0){q=P[l[1]].xy;n=P[l[1]].name}else if(l[0]===1){q=view==='world'&&!inCA(l[1])?geo.pt(d3.geoCentroid(U.find(f=>f.properties.c===l[1]))):geo.mid[l[1]];n=SN[l[1]]}else if(l[0]===2){q=view==='world'||l[1]==='Canada'||l[1]==='Mexico'?geo.mid[l[1]]:null;n=l[1]}return q&&{x:q[0],y:q[1],n,ring:l[0]>0,first:x.tm&&!ssn&&!x.mn?0:!j}}).filter(Boolean)}
+function spots(x){const u=new Set;return x.loc.filter(l=>(!x.tm||!ssn||l[8]===ssn)&&!u.has(l[0]+'|'+l[1])&&u.add(l[0]+'|'+l[1])).map((l,j)=>{let q=null,n='';if(l[0]===0){q=P[l[1]].xy;n=P[l[1]].name}else if(l[0]===1){q=view==='world'&&!inCA(l[1])?geo.pt(d3.geoCentroid(U.find(f=>f.properties.c===l[1]))):geo.mid[l[1]];n=SN[l[1]]}else if(l[0]===2){q=view==='world'||l[1]==='Canada'||l[1]==='Mexico'?geo.mid[l[1]]:null;n=l[1]}return q&&{x:q[0],y:q[1],n,ring:l[0]>0,first:x.tm&&!ssn&&!x.mn?0:!j}}).filter(Boolean)}
 function route1(X,Y){const A=spots(pick);if(!A.length)return;const a=A[0];ctx.lineWidth=2.2;ctx.strokeStyle=col.ink;
   if(!pick.tm||ssn)A.slice(1).forEach(b=>{const x1=X(a),y1_=Y(a),x2=X(b),y2=Y(b),mx=(x1+x2)/2,my=(y1_+y2)/2-Math.hypot(x2-x1,y2-y1_)*.18;ctx.beginPath();ctx.moveTo(x1,y1_);ctx.quadraticCurveTo(mx,my,x2,y2);ctx.stroke()});
   d3.reverse(A).forEach(b=>{const r=b.first?10:7;ctx.beginPath();ctx.arc(X(b),Y(b),r,0,7);ctx.fillStyle=b.ring?col.page:col.teal;ctx.fill();ctx.lineWidth=b.ring?3:2;ctx.strokeStyle=b.ring?col.teal:col.ink;ctx.stroke();boxes.push([X(b)-r,Y(b)-r,X(b)+r,Y(b)+r])});
@@ -191,7 +193,7 @@ let hx,hy;
 function focus(){let f=null;
   if(fic)f={name:fic.name,at:l=>l[0]===3&&!!l[5]&&l[5].split('; ').includes(fic.name)};
   else if(sel&&view==='pp')f={name:SN[sel.k]||sel.k,at:l=>l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k||l[0]===1&&l[1]===sel.k};
-  else if(sel){const k=sel.key.slice(1);f={name:sel.key[0]==='c'?pname(P[+k]):(SN[k]||(k===US?'United States':k))+', no mapped city',at:l=>isAt(l,sel.key)}}
+  else if(sel){const k=sel.key.slice(1);f={name:sel.key[0]==='c'?(sel.nb?sel.nb.split('|').pop()+', ':'')+pname(P[+k]):(SN[k]||(k===US?'United States':k))+', no mapped city',at:isOpen}}
   return f&&pick&&!pick.loc.some(f.at)?null:f}
 function hist(){const el=$('hist'),W_=el.clientWidth,H=92;if(!W_||!S)return;el.setAttribute('viewBox',`0 0 ${W_} ${H}`);
   hx=d3.scaleLinear([FIRST,LAST+1],[10,W_-10]);const n=new Array(LAST-FIRST+1).fill(0),pl=focus();S.forEach(x=>{if(x.s&&inFilter(x)&&(!pl||x.loc.some(pl.at)))for(let y=Math.max(FIRST,x.s);y<=Math.min(LAST,x.e);y++)if(!pl||x.loc.some(l=>pl.at(l)&&here(l,y,y)))n[y-FIRST]++});
@@ -248,7 +250,7 @@ const cap=s=>s?s[0].toUpperCase()+s.slice(1):'',seasons=x=>new Set(x.loc.filter(
 const none=x=>x.nv?'Never named in the show':'No place on record',where=x=>x.wh??=(a=>x.tm&&a.length>3?x.mn?`${a[0]}; and ${a.length-1} more`:`${a.length} places${seasons(x)>1?` over ${seasons(x)} seasons`:''}`:!a.length?none(x):a.length>3?`${a.slice(0,2).join('; ')}; and ${a.length-2} more`:a.join('; '))([...new Set(known(x).map(d=>d.s))]);
 // a story has a setting, any other show has a location
 const word=(x,n)=>(x.nr?'setting':'location')+(n===1?'':'s'),hereIs=(x,s)=>(x.nr?'Set here':'Located here')+(s?': '+s:''),whereIs=x=>{const n=new Set(known(x).map(d=>d.s)).size;return(n?cap(word(x,n))+': ':'')+where(x)};
-const row=x=>`<li><button data-show="${x.i}"><span><b class="nm">${esc(x.t)}</b><small>${esc(span(x))}</small><br><small class="pl">${esc(sel&&view!=='pp'&&x.tm?hereIs(x,x.loc.filter(l=>isAt(l,sel.key)&&here(l)&&l[3]).map(l=>cap(l[3])).join('; ')):(sel&&sel.key[0]==='c')||fic?hereIs(x,''):whereIs(x))}</small></span></button>${tags(x)}</li>`;
+const row=x=>`<li><button data-show="${x.i}"><span><b class="nm">${esc(x.t)}</b><small>${esc(span(x))}</small><br><small class="pl">${esc(sel&&view!=='pp'&&x.tm?hereIs(x,x.loc.filter(l=>isOpen(l)&&here(l)&&(l[3]||hoodOf(l))).map(l=>[hoodOf(l)?l[2]:'',cap(l[3])].filter(Boolean).join(', ')).join('; ')):(sel&&sel.key[0]==='c')||fic?hereIs(x,sel?[...new Set(x.loc.filter(l=>isOpen(l)&&hoodOf(l)).map(l=>l[2]))].join('; '):''):whereIs(x))}</small></span></button>${tags(x)}</li>`;
 // every list of shows shares one order; shows with no known year go last, and The, A and An don't count in titles
 let order='old',fic=null;
 const key=x=>x.k??=x.t.replace(/^(the|an?) +/i,'').replace(/^[^\p{L}\p{N}]+/u,''),byTitle=(a,b)=>key(a).localeCompare(key(b),'en',{sensitivity:'base',numeric:true})||a.s-b.s;
@@ -263,11 +265,14 @@ function panel1(){const el=$('panel');if(!S)return;$('off').hidden=!!pick;
   if(fic){el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(fic.name)}</h2><p>${fic.ids.length} shows, no real place on record</p>`+list(fic.ids.map(i=>S[i]));return}
   if(sel){let set,name,sub='',hood='';
     if(view==='pp'){const s=stat[sel.k];if(!s)return sel=null,panel();name=SN[sel.k];const L=S.filter(x=>act[x.i]&&x.loc.some(l=>here(l)&&(l[0]===0&&P[l[1]].ct===US&&P[l[1]].st===sel.k||l[0]===1&&l[1]===sel.k)));set=L.map(x=>x.i);sub=few(s)?`${fmt(s.n)} shows, too small a state to judge with these filters`:`${fmt(s.n)} ${s.n===1?'show':'shows'}, ${s.q>=1?s.q.toFixed(2)+' times':Math.round(s.q*100)+'% of'} an even share for its population`}
-    else{if(sel.key[0]==='c'){const p=P[+sel.key.slice(1)];name=pname(p);set=[...byPlace[p.i]];
-        const c=d3.rollups(set.filter(i=>act[i]).flatMap(i=>S[i].loc.filter(l=>l[0]===0&&l[1]===p.i&&l[2]).map(l=>l[2])),v=>v.length,d=>d).sort((a,b)=>b[1]-a[1]);if(c.length>2)hood=`<p class="mut" style="margin-top:8px">Named more closely: ${c.slice(0,8).map(d=>esc(d[0])+' '+d[1]).join(', ')}.</p>`}
+    else{if(sel.key[0]==='c'){const p=P[+sel.key.slice(1)];const nb=sel.nb||'',up=nb.split('|')[0];name=(nb?nb.split('|').pop()+', ':'')+pname(p);set=[...byPlace[p.i]];
+        if(p.hb){const C=new Map;for(const i of set)if(act[i])for(const q of new Set(S[i].loc.filter(l=>l[1]===p.i&&here(l)&&hoodOf(l)).flatMap(l=>{const[a,b]=hoodOf(l).split('|');return b?[a,a+'|'+b]:[a]})))C.set(q,(C.get(q)||0)+1);if(nb&&!C.has(nb))C.set(nb,0);if(up&&!C.has(up))C.set(up,0);
+          const line=(A,lab)=>{A=A.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));const all=sel.all||A.length<11,on=A.find(d=>nb===d[0]||nb.startsWith(d[0]+'|'));let V=all?A:A.slice(0,8);if(on&&!V.includes(on))V=[...V,on];
+            return A.length?`<div class="nbs" role="group" aria-label="${lab}">${V.map(([q,n])=>`<button data-nb="${esc(q)}" aria-label="${esc(q.split('|').pop())}, ${fmt(n)} ${n===1?'show':'shows'}" aria-pressed="${q===nb||nb.startsWith(q+'|')}">${esc(q.split('|').pop())}<small>${fmt(n)}</small></button>`).join('')}${all?'':`<button data-nall>Show all ${A.length}</button>`}</div>`:''};
+          hood=line([...C].filter(d=>!d[0].includes('|')),'Neighborhoods')+(up?line([...C].filter(d=>d[0].startsWith(up+'|')),'Inside '+up).replace('class="nbs"','class="nbs in2"'):'')}}
       else{const k=sel.key.slice(1);set=[...((view==='world'?byCtry:byState)[k]||byCtry[k]||byState[k]||[])];name=inCA(k)?SN[k]+', Canada':(SN[k]||(k===US?'United States':k));sub=k==='Canada'?'no province on record, ':'fictional place or no mapped city, ';
         const c=d3.rollups(set.filter(i=>act[i]).flatMap(i=>[...new Set(S[i].loc.filter(l=>l[0]>0&&l[1]===k&&l[5]).flatMap(l=>l[5].split('; ')))]),v=>v.length,d=>d).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));if(c.length)hood=`<p class="mut" style="margin-top:8px">Fictional places here: ${c.slice(0,12).map(d=>esc(d[0])+(d[1]>1?' '+d[1]:'')).join(', ')}${c.length>12?`, and ${c.length-12} more`:''}.</p>`}
-      set=set.filter(i=>act[i]&&stay(i,sel.key));sub=sub+`${fmt(set.length)} ${set.length===1?'show':'shows'}`}
+      set=set.filter(i=>act[i]&&stay(i,sel.key)&&(!sel.nb||S[i].loc.some(l=>isOpen(l)&&here(l))));sub=sub+`${fmt(set.length)} ${set.length===1?'show':'shows'}`}
     const L=set.map(i=>S[i]);if(any())sub+='. Only '+fname();
     el.innerHTML=`<button class="back" id="bk">All places</button><h2>${esc(name)}</h2><p>${esc(sub[0].toUpperCase()+sub.slice(1))}</p>${hood}${list(L)}`;
     return}
@@ -305,7 +310,8 @@ function frame(){const A=spots(pick);if(!A.length)return draw();const x=d3.exten
 function unpick(){pick=null;trail=[];$('off').hidden=false;panel();draw()}
 $('panel').onclick=e=>{const a=e.target.closest('[data-f]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();const li=a.closest('li');return filter(a.dataset.f,a.dataset.v,pick||S[+li.querySelector('[data-show]').dataset.show])}
   const b=e.target.closest('button');if(!b)return;if(b.dataset.mode){mode=b.dataset.mode;limit=few1();return panel()}if('fam'in b.dataset){fam=fam?0:1;const m=mode;apply();mode=m;panel();setHash();return document.querySelector('[data-fam]')?.focus({preventScroll:true})}if('clear'in b.dataset){net=genre=nar='';mode='places';apply();return setHash()}
-  if(b.dataset.ssn)return season(+b.dataset.ssn);if(b.id==='bk'){if(pick&&trail.length)show(trail.pop());else if(pick)unpick();else{sel=fic=null;limit=few1();panel();draw()}}else if(b.id==='mo'){limit+=200;panel()}else if(b.dataset.show){if(pick)trail.push(pick.i);else trail=[];show(+b.dataset.show)}else if(b.dataset.state)choose('s'+b.dataset.state);else if(b.dataset.place){const m=[...marks,...rings].find(m=>m.key===b.dataset.place);if(m)d3.select(cv).transition().duration(CALM?0:450).call(zoom.translateTo,m.x,m.y);choose(b.dataset.place)}};
+  if(b.dataset.ssn)return season(+b.dataset.ssn);if(b.dataset.nb||'nall'in b.dataset){const q=b.dataset.nb;if(q)sel.nb=sel.nb===q?q.includes('|')?q.split('|')[0]:'':q;else sel.all=1;limit=few1();panel();return[...document.querySelectorAll('[data-nb]')].find(e=>e.dataset.nb===q)?.focus({preventScroll:true})}
+  if(b.id==='bk'){if(pick&&trail.length)show(trail.pop());else if(pick)unpick();else{sel=fic=null;limit=few1();panel();draw()}}else if(b.id==='mo'){limit+=200;panel()}else if(b.dataset.show){if(pick)trail.push(pick.i);else trail=[];show(+b.dataset.show)}else if(b.dataset.state)choose('s'+b.dataset.state);else if(b.dataset.place){const m=[...marks,...rings].find(m=>m.key===b.dataset.place);if(m)d3.select(cv).transition().duration(CALM?0:450).call(zoom.translateTo,m.x,m.y);choose(b.dataset.place)}};
 $('panel').onchange=e=>{if(e.target.id==='ord'){order=e.target.value;limit=few1();panel();$('ord')?.focus({preventScroll:true})}};
 function at(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
   if(view==='pp'){if(T.k<=9){const q=[geo.dc[0]*T.k+T.x,geo.dc[1]*T.k+T.y];if(Math.hypot(x-q[0],y-q[1])<20)return{key:'sDC',name:SN.DC}}const px=(x-T.x)/T.k,py=(y-T.y)/T.k;ctx.setTransform(1,0,0,1,0,0);const L=geo.land.findLast(l=>ctx.isPointInPath(l.p,px,py));return L&&POP[L.k]?{key:'s'+L.k,name:SN[L.k]}:null}
