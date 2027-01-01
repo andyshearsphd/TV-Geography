@@ -279,8 +279,8 @@ const kin=x=>{const R=REL.get(x.i);if(!R)return'';
   // everything else the links lead to, so each show in a family can reach all the others
   const near=new Set([x.i,...R.map(r=>r[1])]),all=new Set(near);for(const i of all)(REL.get(i)||[]).forEach(r=>all.add(r[1]));const rest=[...all].filter(i=>!near.has(i)).map(i=>['',i,2]);
   const W={spinoff:['Spinoff of','Spinoff'],sequel:['Sequel to','Sequel'],prequel:['Prequel to','Prequel'],'prequel spinoff':['Prequel spinoff of','Prequel spinoff'],revival:['Revival of','Revival'],reboot:['Reboot of','Reboot'],remake:['Remake of','Remake']},g=d3.sort(d3.groups(R,r=>r[2]?W[r[0]][0]:W[r[0]][1]),([,v])=>v[0][2]?0:1,([,v])=>S[v[0][1]].s||9999);
-  const li=r=>{const y=S[r[1]];return`<li><button data-show="${y.i}"><span><span class="nm">${esc(y.t)}</span><small>${esc(span(y))}${y.net?', '+esc(y.net):''}</small></span></button></li>`},set=(t,v)=>`<div class="kin"><small>${t}</small><ol>${d3.sort(v,r=>S[r[1]].s||9999).map(li).join('')}</ol></div>`;
-  return`<h3 class="sh">Related shows</h3>${g.map(([t,v])=>set(!v[0][2]&&v.length>1?t+'s':t,v)).join('')}${rest.length?set('Also in this family',rest):''}`};
+  const li=r=>{const y=S[r[1]];return`<li><button data-show="${y.i}"><span><span class="nm">${esc(y.t)}</span> <small>${esc(span(y))}</small></span></button></li>`},set=(t,v)=>`<div class="kin"><small>${t}</small><ol>${d3.sort(v,r=>S[r[1]].s||9999).map(li).join('')}</ol></div>`;
+  return`<h3 class="sh rel">Related shows</h3>${g.map(([t,v])=>set(!v[0][2]&&v.length>1?t+'s':t,v)).join('')}${rest.length?set('Also in this family',rest):''}`};
 // shows that move: one button for each season, and tapping it shows that season's places on the map
 let ssn=0;
 const eps=l=>l[10]?`Episode${l[11]>l[10]?'s':''} ${l[10]}${l[11]>l[10]?(l[11]===l[10]+1?' and ':' to ')+l[11]:''}`:'';
