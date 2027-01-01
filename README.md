@@ -9,7 +9,7 @@ Map and database by [Andy Shears](https://andyshearsphd.github.io/Portfolio/). Â
 ## Sources
 - Shows and settings: TV Geography Database, compiled by Andy Shears. Show details checked against Wikipedia, Wikidata and TheTVDB.
 - Many city coordinates: [GeoNames](https://www.geonames.org/), CC BY 4.0.
-- Base map: Natural Earth 1:10m, version 5.1.2, public domain.
+- Base map: Natural Earth 1:10m, version 5.1.2, public domain. Closer city outlines (cities.json): Census Bureau 1:500,000 boundaries, public domain. Neighborhood points: Wikipedia, CC BY-SA 4.0.
 - Population: 2020 Census.
 
 ## Files
