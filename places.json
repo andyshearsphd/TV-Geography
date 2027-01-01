@@ -596,6 +596,9 @@
 ["Louisville","CO","United States of America",39.9778,-105.1319],
 ["Sunnyvale","CA","United States of America",37.3688,-122.0363],
 ["Kittery Point","ME","United States of America",43.083,-70.7101],
+["Yellowknife","Northwest Territories","Canada",62.4541,-114.3725],
+["Inuvik","Northwest Territories","Canada",68.3608,-133.7297],
+["Winnipeg","Manitoba","Canada",49.8844,-97.147],
 ["Imperial Beach","CA","United States of America",32.5839,-117.1131],
 ["San Clemente","CA","United States of America",33.427,-117.612],
 ["Laughlin","NV","United States of America",35.1678,-114.573],
@@ -1021,5 +1024,6 @@
 ["Mount Juliet","TN","United States of America",36.2,-86.5186],
 ["Little Rock","AR","United States of America",34.7465,-92.2896],
 ["Cairo","IL","United States of America",37.0053,-89.1765],
-["Spring Green","WI","United States of America",43.1753,-90.0679]
+["Spring Green","WI","United States of America",43.1753,-90.0679],
+["Port Royal","VA","United States of America",38.1697,-77.1908]
 ]
